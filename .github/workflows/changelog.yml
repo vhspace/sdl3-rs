@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 jobs:
   changelog:
@@ -32,6 +33,7 @@ jobs:
           OUTPUT: CHANGELOG.md
 
       - name: Create Pull Request
+        id: cpr
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
           commit-message: 'chore: update CHANGELOG.md'
@@ -40,3 +42,11 @@ jobs:
           branch: update-changelog
           delete-branch: true
           title: 'chore: update CHANGELOG.md'
+
+      # PRs pushed with GITHUB_TOKEN don't trigger pull_request workflows, so
+      # the required checks never report. workflow_dispatch is exempt from that.
+      - name: Run checks on the changelog PR
+        if: steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run checks.yml --repo "$GITHUB_REPOSITORY" --ref update-changelog
