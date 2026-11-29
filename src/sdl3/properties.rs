@@ -162,7 +162,7 @@ impl Properties {
         }
     }
 
-    pub(crate) fn raw(&self) -> sys::properties::SDL_PropertiesID {
+    pub fn raw(&self) -> sys::properties::SDL_PropertiesID {
         self.internal
     }
 
