@@ -9,7 +9,7 @@ use crate::{
     properties::Properties,
     sys,
     video::Window,
-    Error,
+    Error, VideoSubsystem,
 };
 use std::sync::{Arc, Weak};
 use sys::gpu::{
@@ -68,9 +68,9 @@ pub(super) type WeakDevice = Weak<DeviceContainer>;
 #[derive(Clone)]
 pub struct Device {
     inner: Arc<DeviceContainer>,
-    // Keep a `VideoSubsystem` in each `Device`,
-    // to properly drop data in the right order
-    subsystem: Option<crate::VideoSubsystem>,
+    // Keep a `VideoSubsystem` in each `Device`: SDL needs the video subsystem
+    // to create a GPU device, and it must outlive the device.
+    _subsystem: VideoSubsystem,
 }
 impl Device {
     #[inline]
@@ -82,36 +82,46 @@ impl Device {
         Arc::downgrade(&self.inner)
     }
 
+    /// Creates a GPU device.
+    ///
+    /// SDL can only create a GPU device while the video subsystem is
+    /// initialized, so this takes a [`VideoSubsystem`] and keeps it alive for
+    /// as long as the device exists.
     #[doc(alias = "SDL_CreateGPUDevice")]
-    pub fn new(flags: ShaderFormat, debug_mode: bool) -> Result<Self, Error> {
+    pub fn new(
+        video: &VideoSubsystem,
+        flags: ShaderFormat,
+        debug_mode: bool,
+    ) -> Result<Self, Error> {
         let raw_device = unsafe { SDL_CreateGPUDevice(flags.0, debug_mode, std::ptr::null()) };
-        if raw_device.is_null() {
-            Err(get_error())
-        } else {
-            Ok(Self {
-                inner: Arc::new(DeviceContainer(raw_device)),
-                subsystem: None,
-            })
-        }
+        Self::from_new_raw(video, raw_device)
     }
 
+    /// Creates a GPU device from a set of properties.
+    ///
+    /// Like [`Device::new`], this needs the video subsystem to be initialized.
     #[doc(alias = "SDL_CreateGPUDeviceWithProperties")]
-    pub fn new_with_properties(properties: Properties) -> Result<Self, Error> {
+    pub fn new_with_properties(
+        video: &VideoSubsystem,
+        properties: Properties,
+    ) -> Result<Self, Error> {
         let raw_device = unsafe { SDL_CreateGPUDeviceWithProperties(properties.raw()) };
+        Self::from_new_raw(video, raw_device)
+    }
+
+    fn from_new_raw(video: &VideoSubsystem, raw_device: *mut SDL_GPUDevice) -> Result<Self, Error> {
         if raw_device.is_null() {
             Err(get_error())
         } else {
             Ok(Self {
                 inner: Arc::new(DeviceContainer(raw_device)),
-                subsystem: None,
+                _subsystem: video.clone(),
             })
         }
     }
 
     #[doc(alias = "SDL_ClaimWindowForGPUDevice")]
-    pub fn with_window(mut self, window: &crate::video::Window) -> Result<Self, Error> {
-        self.subsystem = Some(window.subsystem().clone());
-
+    pub fn with_window(self, window: &crate::video::Window) -> Result<Self, Error> {
         let p = unsafe { sys::gpu::SDL_ClaimWindowForGPUDevice(self.inner.0, window.raw()) };
         if p {
             Ok(self)
@@ -163,12 +173,7 @@ impl Device {
         if raw_texture.is_null() {
             Err(get_error())
         } else {
-            Ok(Texture::new(
-                self,
-                raw_texture,
-                create_info.inner.width,
-                create_info.inner.height,
-            ))
+            Ok(Texture::new(self, raw_texture, &create_info.inner))
         }
     }
 
@@ -182,13 +187,33 @@ impl Device {
     }
 
     // You cannot begin another render pass, or begin a compute pass or copy pass until you have ended the render pass.
+    /// # Panics
+    ///
+    /// If there are no color targets and no depth stencil target, or if any
+    /// target was never given a texture.
     #[doc(alias = "SDL_BeginGPURenderPass")]
+    #[track_caller]
     pub fn begin_render_pass(
         &self,
         command_buffer: &CommandBuffer,
         color_info: &[ColorTargetInfo],
         depth_stencil_target: Option<&DepthStencilTargetInfo>,
     ) -> Result<RenderPass, Error> {
+        // SDL dereferences every target's texture, and with no targets at all
+        // the backends size the framebuffer from nothing.
+        assert!(
+            !color_info.is_empty() || depth_stencil_target.is_some(),
+            "a render pass needs at least one color target or a depth stencil target"
+        );
+        assert!(
+            color_info.iter().all(|c| !c.inner.texture.is_null()),
+            "ColorTargetInfo has no texture"
+        );
+        assert!(
+            depth_stencil_target.is_none_or(|d| !d.inner.texture.is_null()),
+            "DepthStencilTargetInfo has no texture"
+        );
+
         let p = unsafe {
             SDL_BeginGPURenderPass(
                 command_buffer.inner,

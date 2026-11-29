@@ -39,18 +39,24 @@ impl fmt::Display for Mod {
     }
 }
 
-pub struct KeyboardState<'a> {
-    keyboard_state: &'a [bool],
+/// A snapshot of which keys were down when it was taken.
+pub struct KeyboardState {
+    keyboard_state: Box<[bool]>,
 }
 
-impl<'a> KeyboardState<'a> {
+impl KeyboardState {
     #[doc(alias = "SDL_GetKeyboardState")]
-    pub fn new(_e: &'a EventPump) -> KeyboardState<'a> {
+    pub fn new(_e: &EventPump) -> KeyboardState {
+        // SDL writes to this array whenever events are pumped, without any
+        // synchronization (libsdl-org/SDL#16562), so a slice into it can't be
+        // held. Copy it out instead. Pumping needs `&mut EventPump`, so it
+        // can't run while the `&EventPump` taken here is alive.
         let keyboard_state = unsafe {
             let mut count = 0;
             let state_ptr = sys::keyboard::SDL_GetKeyboardState(&mut count);
-
-            ::std::slice::from_raw_parts(state_ptr, count as usize)
+            let mut state = vec![false; count as usize].into_boxed_slice();
+            std::ptr::copy_nonoverlapping(state_ptr, state.as_mut_ptr(), state.len());
+            state
         };
 
         KeyboardState { keyboard_state }
@@ -74,7 +80,7 @@ impl<'a> KeyboardState<'a> {
     pub fn scancodes(&self) -> ScancodeIterator<'_> {
         ScancodeIterator {
             index: 0,
-            keyboard_state: self.keyboard_state,
+            keyboard_state: &self.keyboard_state,
         }
     }
 
@@ -83,7 +89,6 @@ impl<'a> KeyboardState<'a> {
     /// # Example
     /// ```no_run
     /// use sdl3::keyboard::{Keycode, Mod, Scancode};
-    /// use sdl3::sys::keycode::SDL_Keymod;
     /// use std::collections::HashSet;
     ///
     /// fn pressed_scancode_set(e: &sdl3::EventPump) -> HashSet<Scancode> {
@@ -92,7 +97,7 @@ impl<'a> KeyboardState<'a> {
     ///
     /// fn pressed_keycode_set(e: &sdl3::EventPump) -> HashSet<Keycode> {
     ///     e.keyboard_state().pressed_scancodes()
-    ///         .filter_map(|scancode| Keycode::from_scancode(scancode, SDL_Keymod(Mod::NOMOD.bits()), false))
+    ///         .filter_map(|scancode| Keycode::from_scancode(scancode, Mod::NOMOD, false))
     ///         .collect()
     /// }
     ///

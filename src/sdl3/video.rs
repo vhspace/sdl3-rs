@@ -636,6 +636,39 @@ impl WindowContext {
             metal_view,
         }
     }
+
+    /// Returns the `SDL_MetalView` owned by this window, if one was created.
+    ///
+    /// A view exists only when the window was built with
+    /// [`WindowBuilder::metal_view`] on macOS, or when one was passed to
+    /// [`WindowContext::from_ll`].
+    ///
+    /// The view is destroyed when the `WindowContext` is dropped, so the
+    /// returned handle must not be used after that.
+    #[inline]
+    pub fn metal_view(&self) -> Option<sys::metal::SDL_MetalView> {
+        if self.metal_view.is_null() {
+            None
+        } else {
+            Some(self.metal_view)
+        }
+    }
+
+    /// Returns a pointer to the `CAMetalLayer` backing this window's
+    /// `SDL_MetalView`, if a view was created.
+    ///
+    /// The layer is owned by the view, so the returned pointer must not be
+    /// used after the `WindowContext` is dropped.
+    #[doc(alias = "SDL_Metal_GetLayer")]
+    pub fn metal_layer(&self) -> Option<*mut c_void> {
+        let view = self.metal_view()?;
+        let layer = unsafe { sys::metal::SDL_Metal_GetLayer(view) };
+        if layer.is_null() {
+            None
+        } else {
+            Some(layer)
+        }
+    }
 }
 
 /// Represents a setting for vsync/swap interval.
@@ -1834,6 +1867,24 @@ impl Window {
         self.context.clone()
     }
 
+    /// Returns the `SDL_MetalView` owned by this window, if one was created.
+    ///
+    /// See [`WindowContext::metal_view`].
+    #[inline]
+    pub fn metal_view(&self) -> Option<sys::metal::SDL_MetalView> {
+        self.context.metal_view()
+    }
+
+    /// Returns a pointer to the `CAMetalLayer` backing this window's
+    /// `SDL_MetalView`, if a view was created.
+    ///
+    /// See [`WindowContext::metal_layer`].
+    #[doc(alias = "SDL_Metal_GetLayer")]
+    #[inline]
+    pub fn metal_layer(&self) -> Option<*mut c_void> {
+        self.context.metal_layer()
+    }
+
     #[doc(alias = "SDL_GetWindowID")]
     pub fn id(&self) -> u32 {
         unsafe { sys::video::SDL_GetWindowID(self.context.raw).into() }
@@ -2098,7 +2149,7 @@ impl Window {
     }
 
     #[doc(alias = "SDL_SetWindowTitle")]
-    pub fn set_title(&mut self, title: &str) -> Result<(), NulError> {
+    pub fn set_title(&self, title: &str) -> Result<(), NulError> {
         let title = CString::new(title)?;
         unsafe {
             sys::video::SDL_SetWindowTitle(self.context.raw, title.as_ptr() as *const c_char);
@@ -2106,13 +2157,15 @@ impl Window {
         Ok(())
     }
 
+    /// Returns a copy of the window title.
+    ///
+    /// SDL frees its title buffer whenever the title changes, and `Window` is
+    /// `Clone`, so the title is copied out rather than borrowed.
     #[doc(alias = "SDL_GetWindowTitle")]
-    pub fn title(&self) -> &str {
+    pub fn title(&self) -> String {
         unsafe {
             let buf = sys::video::SDL_GetWindowTitle(self.context.raw);
-
-            // The window title must be encoded in UTF-8.
-            CStr::from_ptr(buf as *const _).to_str().unwrap()
+            CStr::from_ptr(buf).to_string_lossy().into_owned()
         }
     }
 

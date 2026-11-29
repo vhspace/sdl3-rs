@@ -143,7 +143,8 @@ impl CommandBuffer {
     ///
     /// ```rs
     /// # let sdl = sdl3::init()?;
-    /// # let device = Device::new(ShaderFormat::INVALID, true)?;
+    /// # let video = sdl.video()?;
+    /// # let device = Device::new(&video, ShaderFormat::INVALID, true)?;
     /// # let command_buffer = device.acquire_command_buffer()?;
     /// let fence = command_buffer.submit_and_acquire_fence(&device)?;
     /// device.wait_fences(true, &[fence])?;
@@ -213,7 +214,7 @@ impl CommandBuffer {
 #[repr(C)]
 #[derive(Default)]
 pub struct DepthStencilTargetInfo<'a> {
-    inner: SDL_GPUDepthStencilTargetInfo,
+    pub(super) inner: SDL_GPUDepthStencilTargetInfo,
     _phantom: PhantomData<&'a ()>,
 }
 impl<'a> DepthStencilTargetInfo<'a> {
@@ -221,7 +222,7 @@ impl<'a> DepthStencilTargetInfo<'a> {
         Default::default()
     }
 
-    pub fn with_texture(mut self, texture: &'a mut Texture<'_>) -> Self {
+    pub fn with_texture(mut self, texture: &'a Texture<'_>) -> Self {
         self.inner.texture = texture.raw();
         self
     }
@@ -280,7 +281,7 @@ impl<'a> DepthStencilTargetInfo<'a> {
 #[repr(C)]
 #[derive(Default)]
 pub struct ColorTargetInfo<'a> {
-    inner: SDL_GPUColorTargetInfo,
+    pub(super) inner: SDL_GPUColorTargetInfo,
     _phantom: PhantomData<&'a ()>,
 }
 impl<'a> ColorTargetInfo<'a> {
@@ -603,13 +604,19 @@ impl CopyPass {
         }
     }
 
+    /// # Panics
+    ///
+    /// If `destination` has no texture, or its mip level, layer or extent
+    /// fall outside the texture.
     #[doc(alias = "SDL_UploadToGPUTexture")]
+    #[track_caller]
     pub fn upload_to_gpu_texture(
         &self,
         source: TextureTransferInfo,
         destination: TextureRegion,
         cycle: bool,
     ) {
+        destination.assert_in_bounds();
         unsafe { SDL_UploadToGPUTexture(self.raw(), &source.inner, &destination.inner, cycle) }
     }
 }
