@@ -989,6 +989,8 @@ impl Display {
         }
     }
 
+    /// The desktop mode of this display, i.e. the mode it had before any
+    /// fullscreen window changed it. See [`Display::get_current_display_mode`].
     #[doc(alias = "SDL_GetDesktopDisplayMode")]
     pub fn get_mode(&self) -> Result<DisplayMode, Error> {
         unsafe {
@@ -1000,6 +1002,9 @@ impl Display {
         }
     }
 
+    /// The mode this display is using right now. This differs from
+    /// [`Display::get_mode`] (the desktop mode) while a fullscreen window has
+    /// switched the display to another mode.
     #[doc(alias = "SDL_GetCurrentDisplayMode")]
     pub fn get_current_display_mode(&self) -> Result<DisplayMode, Error> {
         unsafe {
