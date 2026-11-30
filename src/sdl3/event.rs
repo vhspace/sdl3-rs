@@ -432,6 +432,8 @@ impl TryFrom<u32> for EventType {
             SDL_EVENT_WINDOW_FOCUS_GAINED => WindowFocusGained,
             SDL_EVENT_WINDOW_FOCUS_LOST => WindowFocusLost,
             SDL_EVENT_WINDOW_CLOSE_REQUESTED => WindowCloseRequested,
+            SDL_EVENT_WINDOW_ICCPROF_CHANGED => WindowICCProfileChanged,
+            SDL_EVENT_WINDOW_DISPLAY_CHANGED => WindowDisplayChanged,
             SDL_EVENT_WINDOW_ENTER_FULLSCREEN => WindowEnterFullscreen,
             SDL_EVENT_WINDOW_LEAVE_FULLSCREEN => WindowLeaveFullscreen,
 
