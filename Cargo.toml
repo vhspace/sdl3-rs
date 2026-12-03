@@ -82,7 +82,7 @@ env_logger = "0.11.10"
 #    Pinning `windows = "0.62"` here forces gpu-allocator onto the same version.
 [target.'cfg(windows)'.dev-dependencies]
 windows-core = { version = "0.100", features = ["std"] }
-windows = "0.62"
+windows = "0.101"
 
 [build-dependencies]
 sdl3-sys = { version = "0.7.1", features = ["only-metadata"] }
