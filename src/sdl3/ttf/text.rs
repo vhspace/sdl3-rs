@@ -22,7 +22,8 @@ use crate::{
 };
 
 use super::{
-    super::{sys, Font},
+    sys,
+    Font,
     engine::kind::*,
     StrDestructure, TextEngine,
 };
