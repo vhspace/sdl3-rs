@@ -9,6 +9,9 @@ on:
     branches: ["master"]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   clippy-version-features:
     name: Clippy - ${{ matrix.build_mode }} - feature ${{ matrix.feature }}
