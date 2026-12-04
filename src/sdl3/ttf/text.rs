@@ -21,12 +21,7 @@ use crate::{
     Error, IntegerOrSdlError,
 };
 
-use super::{
-    sys,
-    Font,
-    engine::kind::*,
-    StrDestructure, TextEngine,
-};
+use super::{engine::kind::*, sys, Font, StrDestructure, TextEngine};
 
 /// Wrapper for TTF_Direction, represents directions that text may be renderered
 #[doc(alias = "TTF_Direction")]

@@ -21,11 +21,11 @@
 //! ```
 
 //! \* GLTextEngine is currently unsupported
+pub mod context;
 pub mod engine;
+pub mod font;
 mod scripts;
 pub mod text;
-pub mod context;
-pub mod font;
 
 const NULL_STRING: *const std::ffi::c_char = &raw const *&0;
 
@@ -57,9 +57,7 @@ pub use self::engine::{OwnedTextEngine, TextEngine};
 pub use self::text::{OwnedText, Text};
 pub use sdl3_ttf_sys::ttf as sys;
 
-
 pub use self::context::{get_linked_version, has_been_initialized, init, Sdl3TtfContext};
 pub use self::font::{
     Font, FontError, FontResult, FontStyle, GlyphMetrics, Hinting, PartialRendering,
 };
-
