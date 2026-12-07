@@ -1091,15 +1091,15 @@ dependencies = [
 
 [[package]]
 name = "sdl3-src"
-version = "3.4.20"
+version = "3.4.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc5181b85760f18170dbc15b27b00d5aaaa003058bb14333ec7dd280665ef3a4"
+checksum = "2cbd7913d7516da9b6b06701ef3b0b6f0aaba998d3ab8845c87cddd649ba30bd"
 
 [[package]]
 name = "sdl3-sys"
-version = "0.7.3+SDL-3.4.20"
+version = "0.7.4+SDL-3.4.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0e68da4d2bcf29a81a1ea71ec27b93bb27151d649c2b186eb5988ad4dcb17d11"
+checksum = "bc59faf6b7d40cad5afe0c52d75a5d0b32dd147fa1dede33dc938fa34c892aec"
 dependencies = [
  "ash",
  "cc",
