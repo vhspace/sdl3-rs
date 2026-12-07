@@ -68,20 +68,14 @@ wgpu = { version = "30.0.0", features = ["spirv"] }
 pollster = "1.0.1"
 env_logger = "0.11.10"
 
-# wgpu-hal 29.0.1 has two Windows-only resolution problems that we paper over
-# from this side via Cargo's feature unification / version selection:
-#
-# 1. `windows-core` is pulled in with `default-features = false`, which turns
-#    off the `std` feature and drops the `core::error::Error` impl on
-#    `windows_core::Error`. wgpu-hal's gles backend (wgl.rs) then fails to
-#    compile because `InstanceError::with_source` requires `impl Error`.
-# 2. wgpu-hal asks for `windows = "0.62"` while gpu-allocator 0.28 accepts
-#    `>=0.53, <=0.62` and the resolver picks 0.58 for gpu-allocator. The two
-#    versions then collide in wgpu-hal's dx12 backend (gpu-allocator wants
-#    `windows@0.58::ID3D12Device`, wgpu-hal hands it `windows@0.62::ID3D12Device`).
-#    Pinning `windows = "0.62"` here forces gpu-allocator onto the same version.
+# wgpu-hal asks for `windows = "0.62"` while gpu-allocator 0.28 accepts
+# `>=0.53, <=0.62`, and the resolver can pick an older version for
+# gpu-allocator. The two versions then collide in wgpu-hal's dx12 backend
+# (gpu-allocator wants `windows@0.58::ID3D12Device`, wgpu-hal hands it
+# `windows@0.62::ID3D12Device`). Pinning `windows = "0.62"` here forces
+# gpu-allocator onto the same version. Keep it in step with wgpu-hal, not with
+# the latest `windows` release; dependabot ignores it for that reason.
 [target.'cfg(windows)'.dev-dependencies]
-windows-core = { version = "0.100", features = ["std"] }
 windows = "0.62"
 
 [build-dependencies]
