@@ -592,7 +592,11 @@ impl<'a, E: Engine> Text<'a, E> {
     pub fn str(&self) -> &str {
         // Safety: TTF_Text object's strings are always null terminated strings.
         unsafe {
-            let str: &CStr = CStr::from_ptr((*self.raw()).text);
+            let Some(raw) = NonNull::new(self.raw()) else {
+                return &""
+            };
+
+            let str: &CStr = CStr::from_ptr((*raw.as_ptr()).text);
             let str = str.to_bytes();
 
             str::from_utf8_unchecked(str)
@@ -683,7 +687,7 @@ impl<'a> Text<'a, Gpu> {
     pub fn try_atlas_draw_sequence(
         &self,
     ) -> Result<Option<&GpuAtlasDrawSequence>, TryAtlasDrawError> {
-        if matches!(self.get_font()?, None) {
+        if !matches!(self.get_font()?, None) {
             return Err(TryAtlasDrawError::HasFont);
         }
 
