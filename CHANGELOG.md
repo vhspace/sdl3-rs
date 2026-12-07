@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### <!-- 0 -->Added
+- Make Properties::raw public ([#534](https://github.com/vhspace/sdl3-rs/pull/534))
 - Add Display::get_current_display_mode ([#533](https://github.com/vhspace/sdl3-rs/pull/533))
 - Add Send/Sync WindowHandles struct for wgpu ([#394](https://github.com/vhspace/sdl3-rs/pull/394))
 
@@ -15,7 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Drop the changelog checks dispatch ([#531](https://github.com/vhspace/sdl3-rs/pull/531))
 - Dispatch checks on the changelog PR ([#529](https://github.com/vhspace/sdl3-rs/pull/529))
 
+### <!-- 2 -->Fixed
+- Map the ICC profile, display changed and hit test window events ([#535](https://github.com/vhspace/sdl3-rs/pull/535))
+
 ### <!-- 4 -->Dependencies
+- Bump softprops/action-gh-release from 3.0.4 to 3.0.5 ([#538](https://github.com/vhspace/sdl3-rs/pull/538))
 - Bump amannn/action-semantic-pull-request from 6.1.3 to 6.1.4 ([#528](https://github.com/vhspace/sdl3-rs/pull/528))
 
 ## [0.23.0] - 2026-11-28
