@@ -192,29 +192,46 @@ pub fn get_current_directory() -> Result<PathBuf, FileSystemError> {
 
 pub use sys::filesystem::SDL_PathType as PathType;
 
+/// Information about a filesystem path, returned by [`get_path_info`].
 pub struct PathInfo {
     internal: SDL_PathInfo,
 }
 
+/// Converts an `SDL_Time` (nanoseconds since the Unix epoch, possibly negative)
+/// to a `SystemTime`.
+fn sdl_time_to_system_time(ns: sys::stdinc::SDL_Time) -> SystemTime {
+    let offset = Duration::from_nanos(ns.unsigned_abs());
+    if ns >= 0 {
+        UNIX_EPOCH + offset
+    } else {
+        UNIX_EPOCH - offset
+    }
+}
+
 impl PathInfo {
-    fn path_type(&self) -> PathType {
+    /// Whether the path is a file, a directory, or something else.
+    pub fn path_type(&self) -> PathType {
         self.internal.r#type as PathType
     }
 
-    fn size(&self) -> usize {
-        self.internal.size as usize
+    /// Size in bytes.
+    pub fn size(&self) -> u64 {
+        self.internal.size
     }
 
-    fn create_time(&self) -> SystemTime {
-        UNIX_EPOCH + Duration::from_nanos(self.internal.create_time as u64)
+    /// When the path was created.
+    pub fn create_time(&self) -> SystemTime {
+        sdl_time_to_system_time(self.internal.create_time)
     }
 
-    fn modify_time(&self) -> SystemTime {
-        UNIX_EPOCH + Duration::from_nanos(self.internal.modify_time as u64)
+    /// When the path was last modified.
+    pub fn modify_time(&self) -> SystemTime {
+        sdl_time_to_system_time(self.internal.modify_time)
     }
 
-    fn access_time(&self) -> SystemTime {
-        UNIX_EPOCH + Duration::from_nanos(self.internal.access_time as u64)
+    /// When the path was last read.
+    pub fn access_time(&self) -> SystemTime {
+        sdl_time_to_system_time(self.internal.access_time)
     }
 }
 
@@ -476,10 +493,14 @@ pub fn rename_path(
 
 #[cfg(test)]
 mod test {
-    use super::{enumerate_directory, EnumerationResult, FileSystemError};
+    use super::{
+        enumerate_directory, get_path_info, sdl_time_to_system_time, EnumerationResult,
+        FileSystemError, PathType,
+    };
     use std::fs;
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::{Duration, UNIX_EPOCH};
 
     /// RAII tempdir: auto-removes on drop so failed assertions don't leak.
     struct TempDir(PathBuf);
@@ -583,5 +604,29 @@ mod test {
         let bogus = std::env::temp_dir().join("sdl3-rs-this-does-not-exist-xyz123");
         let err = enumerate_directory(&bogus, |_d, _f| EnumerationResult::CONTINUE);
         assert!(matches!(err, Err(FileSystemError::SdlError(_))));
+    }
+
+    #[test]
+    fn path_info_reports_file_type_and_size() {
+        let dir = TempDir::new("path-info");
+        let file = dir.path().join("data.bin");
+        fs::write(&file, [0u8; 123]).unwrap();
+
+        let info = get_path_info(&file).unwrap();
+        assert_eq!(info.path_type(), PathType::FILE);
+        assert_eq!(info.size(), 123);
+        assert!(info.modify_time() > UNIX_EPOCH);
+
+        let info = get_path_info(dir.path()).unwrap();
+        assert_eq!(info.path_type(), PathType::DIRECTORY);
+    }
+
+    #[test]
+    fn sdl_time_before_epoch() {
+        assert_eq!(
+            sdl_time_to_system_time(-1_000_000_000),
+            UNIX_EPOCH - Duration::from_secs(1)
+        );
+        assert_eq!(sdl_time_to_system_time(0), UNIX_EPOCH);
     }
 }
