@@ -432,6 +432,7 @@ impl TryFrom<u32> for EventType {
             SDL_EVENT_WINDOW_FOCUS_GAINED => WindowFocusGained,
             SDL_EVENT_WINDOW_FOCUS_LOST => WindowFocusLost,
             SDL_EVENT_WINDOW_CLOSE_REQUESTED => WindowCloseRequested,
+            SDL_EVENT_WINDOW_HIT_TEST => WindowHitTest,
             SDL_EVENT_WINDOW_ICCPROF_CHANGED => WindowICCProfileChanged,
             SDL_EVENT_WINDOW_DISPLAY_CHANGED => WindowDisplayChanged,
             SDL_EVENT_WINDOW_ENTER_FULLSCREEN => WindowEnterFullscreen,
@@ -3549,6 +3550,19 @@ mod test {
                 timestamp: 0,
                 display: Display::from_ll(sys::video::SDL_DisplayID(1)),
                 display_event: DisplayEvent::Orientation(Orientation::LandscapeFlipped),
+            };
+            let e2 = unsafe { Event::from_ll(e.clone().to_ll().unwrap()) };
+            assert_eq!(e, e2);
+        }
+        for win_event in [
+            WindowEvent::HitTest(1, 2),
+            WindowEvent::ICCProfChanged,
+            WindowEvent::DisplayChanged(3),
+        ] {
+            let e = Event::Window {
+                timestamp: 0,
+                window_id: 0,
+                win_event,
             };
             let e2 = unsafe { Event::from_ll(e.clone().to_ll().unwrap()) };
             assert_eq!(e, e2);
