@@ -360,6 +360,7 @@ pub enum EventType {
     DropText = sys::events::SDL_EVENT_DROP_TEXT.0,
     DropBegin = sys::events::SDL_EVENT_DROP_BEGIN.0,
     DropComplete = sys::events::SDL_EVENT_DROP_COMPLETE.0,
+    DropPosition = sys::events::SDL_EVENT_DROP_POSITION.0,
 
     AudioDeviceAdded = sys::events::SDL_EVENT_AUDIO_DEVICE_ADDED.0,
     AudioDeviceRemoved = sys::events::SDL_EVENT_AUDIO_DEVICE_REMOVED.0,
@@ -480,6 +481,7 @@ impl TryFrom<u32> for EventType {
             SDL_EVENT_DROP_TEXT => DropText,
             SDL_EVENT_DROP_BEGIN => DropBegin,
             SDL_EVENT_DROP_COMPLETE => DropComplete,
+            SDL_EVENT_DROP_POSITION => DropPosition,
 
             SDL_EVENT_AUDIO_DEVICE_ADDED => AudioDeviceAdded,
             SDL_EVENT_AUDIO_DEVICE_REMOVED => AudioDeviceRemoved,
@@ -1021,6 +1023,12 @@ pub enum Event {
     DropComplete {
         timestamp: u64,
         window_id: u32,
+    },
+    DropPosition {
+        timestamp: u64,
+        window_id: u32,
+        x: f32,
+        y: f32,
     },
 
     AudioDeviceAdded {
@@ -2301,6 +2309,16 @@ impl Event {
                         window_id: Self::window_id_from_ll(event.windowID),
                     }
                 }
+                EventType::DropPosition => {
+                    let event = raw.drop;
+                    
+                    Event::DropPosition {
+                        timestamp: event.timestamp,
+                        window_id: Self::window_id_from_ll(event.windowID),
+                        x: event.x,
+                        y: event.y,
+                    }
+                }
                 EventType::AudioDeviceAdded => {
                     let event = raw.adevice;
                     Event::AudioDeviceAdded {
@@ -2542,6 +2560,7 @@ impl Event {
             | (Self::DropText { .. }, Self::DropText { .. })
             | (Self::DropBegin { .. }, Self::DropBegin { .. })
             | (Self::DropComplete { .. }, Self::DropComplete { .. })
+            | (Self::DropPosition { .. }, Self::DropPosition { .. })
             | (Self::AudioDeviceAdded { .. }, Self::AudioDeviceAdded { .. })
             | (Self::AudioDeviceRemoved { .. }, Self::AudioDeviceRemoved { .. })
             | (Self::RenderTargetsReset { .. }, Self::RenderTargetsReset { .. })
@@ -2617,6 +2636,7 @@ impl Event {
             Self::DropText { timestamp, .. } => timestamp,
             Self::DropBegin { timestamp, .. } => timestamp,
             Self::DropComplete { timestamp, .. } => timestamp,
+            Self::DropPosition { timestamp, .. } => timestamp,
             Self::AudioDeviceAdded { timestamp, .. } => timestamp,
             Self::AudioDeviceRemoved { timestamp, .. } => timestamp,
             Self::PenProximityIn { timestamp, .. } => timestamp,
@@ -2677,6 +2697,7 @@ impl Event {
             Self::DropText { window_id, .. } => Some(*window_id),
             Self::DropBegin { window_id, .. } => Some(*window_id),
             Self::DropComplete { window_id, .. } => Some(*window_id),
+            Self::DropPosition { window_id, .. } => Some(*window_id),
             Self::User { window_id, .. } => Some(*window_id),
             _ => None,
         }
@@ -3007,6 +3028,7 @@ impl Event {
                 | Self::DropText { .. }
                 | Self::DropBegin { .. }
                 | Self::DropComplete { .. }
+                | Self::DropPosition { .. }
         )
     }
 
