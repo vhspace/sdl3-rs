@@ -154,7 +154,7 @@ pub fn set_log_priority_prefix(priority: Priority, prefix: &str) {
     let prefix = CString::new(prefix).unwrap();
     let priority = priority.to_ll();
     unsafe {
-        SDL_SetLogPriorityPrefix(priority, prefix.into_raw());
+        SDL_SetLogPriorityPrefix(priority, prefix.as_ptr());
     }
 }
 
@@ -165,7 +165,7 @@ pub fn log(message: &str) {
     let message = message.replace('%', "%%");
     let message = CString::new(message).unwrap();
     unsafe {
-        SDL_Log(message.into_raw());
+        SDL_Log(message.as_ptr());
     }
 }
 
@@ -175,7 +175,7 @@ pub fn log_trace(category: Category, message: &str) {
     let message = CString::new(message).unwrap();
     let category = category.to_ll();
     unsafe {
-        SDL_LogTrace(category, message.into_raw());
+        SDL_LogTrace(category, message.as_ptr());
     }
 }
 
@@ -185,7 +185,7 @@ pub fn log_verbose(category: Category, message: &str) {
     let message = CString::new(message).unwrap();
     let category = category.to_ll();
     unsafe {
-        SDL_LogVerbose(category, message.into_raw());
+        SDL_LogVerbose(category, message.as_ptr());
     }
 }
 
@@ -195,7 +195,7 @@ pub fn log_debug(category: Category, message: &str) {
     let message = CString::new(message).unwrap();
     let category = category.to_ll();
     unsafe {
-        SDL_LogDebug(category, message.into_raw());
+        SDL_LogDebug(category, message.as_ptr());
     }
 }
 
@@ -205,7 +205,7 @@ pub fn log_info(category: Category, message: &str) {
     let message = CString::new(message).unwrap();
     let category = category.to_ll();
     unsafe {
-        SDL_LogInfo(category, message.into_raw());
+        SDL_LogInfo(category, message.as_ptr());
     }
 }
 
@@ -215,7 +215,7 @@ pub fn log_warn(category: Category, message: &str) {
     let message = CString::new(message).unwrap();
     let category = category.to_ll();
     unsafe {
-        SDL_LogWarn(category, message.into_raw());
+        SDL_LogWarn(category, message.as_ptr());
     }
 }
 
@@ -225,7 +225,7 @@ pub fn log_error(category: Category, message: &str) {
     let message = CString::new(message).unwrap();
     let category = category.to_ll();
     unsafe {
-        SDL_LogError(category, message.into_raw());
+        SDL_LogError(category, message.as_ptr());
     }
 }
 
@@ -235,7 +235,7 @@ pub fn log_critical(category: Category, message: &str) {
     let message = CString::new(message).unwrap();
     let category = category.to_ll();
     unsafe {
-        SDL_LogCritical(category, message.into_raw());
+        SDL_LogCritical(category, message.as_ptr());
     }
 }
 
@@ -246,6 +246,6 @@ pub fn log_message(category: Category, priority: Priority, message: &str) {
     let category = category.to_ll();
     let priority = priority.to_ll();
     unsafe {
-        SDL_LogMessage(category, priority, message.into_raw());
+        SDL_LogMessage(category, priority, message.as_ptr());
     }
 }
