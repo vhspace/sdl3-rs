@@ -79,8 +79,8 @@ unsafe extern "C" fn enumerate(
 
 pub type CleanupBox = fn(*mut c_void);
 unsafe extern "C" fn cleanup_box(userdata: *mut c_void, value: *mut c_void) {
-    let callback_ptr = userdata as *mut CleanupBox;
-    (*callback_ptr)(value);
+    let callback = Box::from_raw(userdata as *mut CleanupBox);
+    (*callback)(value);
 }
 
 pub type CleanupCallback = Box<dyn FnOnce(*mut c_void)>;
@@ -288,9 +288,11 @@ impl Properties {
     #[doc(alias = "SDL_EnumerateProperties")]
     pub fn enumerate(&self, callback: EnumerateCallback) -> Result<(), PropertiesError> {
         let callback_ptr = Box::into_raw(Box::new(callback)) as *mut c_void;
-        if unsafe {
+        let done = unsafe {
             sys::properties::SDL_EnumerateProperties(self.internal, Some(enumerate), callback_ptr)
-        } {
+        };
+        drop(unsafe { Box::from_raw(callback_ptr as *mut EnumerateCallback) }); // SDL calls it only during the call
+        if done {
             Ok(())
         } else {
             Err(PropertiesError::SdlError(get_error()))

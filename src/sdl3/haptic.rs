@@ -1,7 +1,7 @@
 //! Haptic Functions
 
 use crate::sys;
-use sys::joystick::SDL_OpenJoystick;
+use sys::joystick::{SDL_CloseJoystick, SDL_OpenJoystick};
 
 use crate::common::IntegerOrSdlError;
 use crate::get_error;
@@ -13,18 +13,19 @@ impl HapticSubsystem {
     pub fn open_from_joystick_id(&self, joystick_index: u32) -> Result<Haptic, IntegerOrSdlError> {
         use crate::common::IntegerOrSdlError::*;
 
-        let haptic = unsafe {
-            let joystick = SDL_OpenJoystick(sys::joystick::SDL_JoystickID(joystick_index));
-            sys::haptic::SDL_OpenHapticFromJoystick(joystick)
-        };
+        let joystick = unsafe { SDL_OpenJoystick(sys::joystick::SDL_JoystickID(joystick_index)) };
+        let haptic = unsafe { sys::haptic::SDL_OpenHapticFromJoystick(joystick) };
 
         if haptic.is_null() {
-            Err(SdlError(get_error()))
+            let error = get_error();
+            unsafe { SDL_CloseJoystick(joystick) };
+            Err(SdlError(error))
         } else {
             unsafe { sys::haptic::SDL_InitHapticRumble(haptic) };
             Ok(Haptic {
                 subsystem: self.clone(),
                 raw: haptic,
+                joystick,
             })
         }
     }
@@ -34,6 +35,7 @@ impl HapticSubsystem {
 pub struct Haptic {
     subsystem: HapticSubsystem,
     raw: *mut sys::haptic::SDL_Haptic,
+    joystick: *mut sys::joystick::SDL_Joystick, // opened for this device, closed after it (null if none)
 }
 
 impl Haptic {
@@ -55,7 +57,11 @@ impl Haptic {
     #[doc(alias = "SDL_Haptic")]
     pub unsafe fn from_raw(raw: *mut sys::haptic::SDL_Haptic, subsystem: HapticSubsystem) -> Self {
         debug_assert!(!raw.is_null(), "from_raw called with null pointer");
-        Self { subsystem, raw }
+        Self {
+            subsystem,
+            raw,
+            joystick: std::ptr::null_mut(),
+        }
     }
 
     #[inline]
@@ -79,6 +85,11 @@ impl Haptic {
 impl Drop for Haptic {
     #[doc(alias = "SDL_HapticClose")]
     fn drop(&mut self) {
-        unsafe { sys::haptic::SDL_CloseHaptic(self.raw) }
+        unsafe {
+            sys::haptic::SDL_CloseHaptic(self.raw);
+            if !self.joystick.is_null() {
+                SDL_CloseJoystick(self.joystick);
+            }
+        }
     }
 }
