@@ -79,8 +79,8 @@ unsafe extern "C" fn enumerate(
 
 pub type CleanupBox = fn(*mut c_void);
 unsafe extern "C" fn cleanup_box(userdata: *mut c_void, value: *mut c_void) {
-    let callback_ptr = userdata as *mut CleanupBox;
-    (*callback_ptr)(value);
+    let callback = Box::from_raw(userdata as *mut CleanupBox);
+    (*callback)(value);
 }
 
 pub type CleanupCallback = Box<dyn FnOnce(*mut c_void)>;
