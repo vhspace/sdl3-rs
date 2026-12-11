@@ -2311,7 +2311,7 @@ impl Event {
                 }
                 EventType::DropPosition => {
                     let event = raw.drop;
-                    
+
                     Event::DropPosition {
                         timestamp: event.timestamp,
                         window_id: Self::window_id_from_ll(event.windowID),
