@@ -288,9 +288,11 @@ impl Properties {
     #[doc(alias = "SDL_EnumerateProperties")]
     pub fn enumerate(&self, callback: EnumerateCallback) -> Result<(), PropertiesError> {
         let callback_ptr = Box::into_raw(Box::new(callback)) as *mut c_void;
-        if unsafe {
+        let done = unsafe {
             sys::properties::SDL_EnumerateProperties(self.internal, Some(enumerate), callback_ptr)
-        } {
+        };
+        drop(unsafe { Box::from_raw(callback_ptr as *mut EnumerateCallback) }); // SDL calls it only during the call
+        if done {
             Ok(())
         } else {
             Err(PropertiesError::SdlError(get_error()))
