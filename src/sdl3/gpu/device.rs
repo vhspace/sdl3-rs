@@ -136,7 +136,7 @@ impl Device {
         if raw_buffer.is_null() {
             Err(get_error())
         } else {
-            Ok(CommandBuffer::new(raw_buffer))
+            Ok(CommandBuffer::new(raw_buffer, self.clone()))
         }
     }
 

@@ -60,10 +60,14 @@ impl Fence {
 
 pub struct CommandBuffer {
     pub(super) inner: *mut SDL_GPUCommandBuffer,
+    _device: Device, // keeps the device, which frees its command buffers, alive
 }
 impl CommandBuffer {
-    pub(super) fn new(inner: *mut SDL_GPUCommandBuffer) -> Self {
-        Self { inner }
+    pub(super) fn new(inner: *mut SDL_GPUCommandBuffer, device: Device) -> Self {
+        Self {
+            inner,
+            _device: device,
+        }
     }
 
     #[inline]
@@ -204,7 +208,7 @@ impl CommandBuffer {
     }
 
     #[doc(alias = "SDL_CancelGPUCommandBuffer")]
-    pub fn cancel(&mut self) {
+    pub fn cancel(self) {
         unsafe {
             sys::gpu::SDL_CancelGPUCommandBuffer(self.inner);
         }
