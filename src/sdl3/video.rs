@@ -580,13 +580,16 @@ fn to_ll_windowpos(pos: WindowPos) -> c_int {
 
 pub struct GLContext {
     raw: sys::video::SDL_GLContext,
+    owned: bool, // false for SDL's current context (gl_get_current_context): its creator destroys it
 }
 
 impl Drop for GLContext {
     #[doc(alias = "SDL_GL_DeleteContext")]
     fn drop(&mut self) {
-        unsafe {
-            sys::video::SDL_GL_DestroyContext(self.raw);
+        if self.owned {
+            unsafe {
+                sys::video::SDL_GL_DestroyContext(self.raw);
+            }
         }
     }
 }
@@ -1913,7 +1916,10 @@ impl Window {
         if result.is_null() {
             Err(get_error())
         } else {
-            Ok(GLContext { raw: result })
+            Ok(GLContext {
+                raw: result,
+                owned: true,
+            })
         }
     }
 
@@ -1922,7 +1928,10 @@ impl Window {
         let context_raw = sys::video::SDL_GL_GetCurrentContext();
 
         if !context_raw.is_null() {
-            Some(GLContext { raw: context_raw })
+            Some(GLContext {
+                raw: context_raw,
+                owned: false,
+            })
         } else {
             None
         }

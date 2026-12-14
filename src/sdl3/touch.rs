@@ -54,7 +54,8 @@ pub fn num_touch_devices() -> Vec<TouchId> {
 pub fn num_touch_fingers(touch: TouchId) -> i32 {
     let mut count = 0;
     unsafe {
-        sys::touch::SDL_GetTouchFingers(touch.into(), &mut count);
+        let fingers = sys::touch::SDL_GetTouchFingers(touch.into(), &mut count);
+        SDL_free(fingers as *mut c_void);
     }
     count
 }
