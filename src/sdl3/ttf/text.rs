@@ -570,7 +570,7 @@ impl<'a, E: Engine> Text<'a, E> {
     pub fn set_font(&mut self, font: Option<&'a Font>) {
         // Safety: The newly set font has the same lifetime(`'a`) as the text itself
         unsafe {
-            // Returns true if `text==NULL`, which it never is(since `&mut self` can't be null), so no errors to handle.
+            // Returns false if, and onlu if, `text==NULL`, which it never is(since `&mut self` can't be null), so no errors to handle.
             ttf::TTF_SetTextFont(
                 self.raw(),
                 font.map(|font| font.raw()).unwrap_or(std::ptr::null_mut()),
