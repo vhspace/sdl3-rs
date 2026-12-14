@@ -111,7 +111,13 @@ impl GamepadSubsystem {
     /// Attempt to get the opened gamepad at index `joystick_id` and return it.
     #[doc(alias = "SDL_GetGamepad")]
     pub fn get(&self, joystick_id: JoystickId) -> Result<Gamepad, Error> {
+        // the lookup doesn't add to the gamepad's open count: open it again, so this Gamepad's Drop closes its own
         let gamepad = unsafe { sys::gamepad::SDL_GetGamepadFromID(joystick_id.into()) };
+        let gamepad = if gamepad.is_null() {
+            gamepad
+        } else {
+            unsafe { sys::gamepad::SDL_OpenGamepad(sys::gamepad::SDL_GetGamepadID(gamepad)) }
+        };
 
         if gamepad.is_null() {
             Err(get_error())
@@ -126,7 +132,13 @@ impl GamepadSubsystem {
     /// Attempt to gamepad associated with a player index and return it.
     #[doc(alias = "SDL_GetGamepadFromPlayerIndex")]
     pub fn get_from_player_index(&self, player_index: u16) -> Result<Gamepad, Error> {
+        // the lookup doesn't add to the gamepad's open count: open it again, so this Gamepad's Drop closes its own
         let gamepad = unsafe { sys::gamepad::SDL_GetGamepadFromPlayerIndex(player_index as i32) };
+        let gamepad = if gamepad.is_null() {
+            gamepad
+        } else {
+            unsafe { sys::gamepad::SDL_OpenGamepad(sys::gamepad::SDL_GetGamepadID(gamepad)) }
+        };
 
         if gamepad.is_null() {
             Err(get_error())
