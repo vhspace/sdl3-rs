@@ -593,7 +593,7 @@ impl<'a, E: Engine> Text<'a, E> {
         // Safety: TTF_Text object's strings are always null terminated strings.
         unsafe {
             let Some(raw) = NonNull::new(self.raw()) else {
-                return &""
+                return &"";
             };
 
             let str: &CStr = CStr::from_ptr((*raw.as_ptr()).text);
@@ -674,29 +674,10 @@ impl<'a> Text<'a, Gpu> {
     ///
     /// Note: Requires `&mut self` since `Text` immutably borrows it's `&Font`, and certain actions which can be done on a font(like changing font size)
     /// will mark all text using that font as dirty, then, most getter functions for `Text` info will rebuild the text's representation, freeing the draw data.
-    /// If `text` has no associated font, see [`try_atlas_draw_sequence()`] to get the draw sequence behind `&Text`
+    /// This means `RcText` doesn't work well with GPU text, unfortunately.
     #[doc(alias = "TTF_GetGPUTextDrawData")]
     pub fn atlas_draw_sequence(&mut self) -> Result<Option<&GpuAtlasDrawSequence>, Error> {
         // Safety: Since we have `&mut self`, no one else can query font info to trigger a rebuild.
-        unsafe { self.ungaurded_atlas_draw_sequence() }
-    }
-
-    /// Immutable borrowing version of `[atlas_draw_sequence]`.
-    ///
-    /// Requires `self` to have no font associated with it(`self.set_font(None)`), to prevent the drawing data being invalidated while borrowed
-    pub fn try_atlas_draw_sequence(
-        &self,
-    ) -> Result<Option<&GpuAtlasDrawSequence>, TryAtlasDrawError> {
-        if !matches!(self.get_font()?, None) {
-            return Err(TryAtlasDrawError::HasFont);
-        }
-
-        // Safety: Since the font is `NULL`, and `self` can't be modified behind `&self`, it is impossible to mark the font dirty(and, by extension, trigger a rebuild)
-        unsafe { Ok(self.ungaurded_atlas_draw_sequence()?) }
-    }
-
-    unsafe fn ungaurded_atlas_draw_sequence(&self) -> Result<Option<&GpuAtlasDrawSequence>, Error> {
-        // Safety: As GpuAtlasDrawSequence is a transparet wrapper, it is safe to cast TTF_GPUAtlasDrawSequence to it
         unsafe {
             clear_error();
             match NonNull::new(sys::TTF_GetGPUTextDrawData(self.raw())) {
