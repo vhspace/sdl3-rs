@@ -140,7 +140,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         compute_cmd.submit()?;
 
         // === Draw ===
-        let mut draw_cmd = device.acquire_command_buffer()?;
+        let draw_cmd = device.acquire_command_buffer()?;
         if let Ok(Some(swapchain)) = draw_cmd.wait_and_acquire_swapchain_texture(&window) {
             let color_target = ColorTargetInfo::default()
                 .with_texture(&swapchain)
