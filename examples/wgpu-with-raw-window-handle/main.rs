@@ -35,6 +35,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
         required_limits: wgpu::Limits::default(),
         label: Some("device"),
+        default_queue: wgpu::QueueDescriptor {
+            label: Some("queue"),
+        },
         required_features: wgpu::Features::empty(),
         memory_hints: wgpu::MemoryHints::Performance,
         experimental_features: wgpu::ExperimentalFeatures::disabled(),
@@ -45,7 +48,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let formats = capabilities.formats;
     let main_format = *formats
         .iter()
-        .find(|format| format.is_srgb())
+        .find(|format| format.has_srgb_suffix())
         .unwrap_or(&formats[0]);
 
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
