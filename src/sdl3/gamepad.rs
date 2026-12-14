@@ -245,7 +245,9 @@ impl GamepadSubsystem {
     #[doc(alias = "SDL_GetGamepadMappingForID")]
     pub fn mapping_for_id(&self, joystick_id: JoystickId) -> Option<String> {
         let c_str = unsafe { sys::gamepad::SDL_GetGamepadMappingForID(joystick_id.into()) };
-        c_str_to_string_or_none(c_str)
+        let mapping = c_str_to_string_or_none(c_str);
+        unsafe { sys::stdinc::SDL_free(c_str as *mut c_void) };
+        mapping
     }
 
     #[doc(alias = "SDL_SetGamepadMapping")]
@@ -341,8 +343,9 @@ impl GamepadSubsystem {
     #[doc(alias = "SDL_GetGamepadMappingForGUID")]
     pub fn mapping_for_guid(&self, guid: Guid) -> Result<String, Error> {
         let c_str = unsafe { sys::gamepad::SDL_GetGamepadMappingForGUID(guid.raw()) };
-
-        c_str_to_string_or_err(c_str)
+        let mapping = c_str_to_string_or_err(c_str);
+        unsafe { sys::stdinc::SDL_free(c_str as *mut c_void) };
+        mapping
     }
 
     #[doc(alias = "SDL_ReloadGamepadMappings")]
