@@ -1053,15 +1053,15 @@ dependencies = [
 
 [[package]]
 name = "sdl3-image-src"
-version = "3.4.8"
+version = "3.4.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f77980b408defef1b774b067b8f19d8dd0f2e19f39e0859b13a16211b38f046a"
+checksum = "611122b43f22731a218363c40162ead9c22935af26faa44fb47d2100d3c3f921"
 
 [[package]]
 name = "sdl3-image-sys"
-version = "0.7.1+SDL-image-3.4.8"
+version = "0.7.2+SDL-image-3.4.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0eeed3ac9786736021364dae342070ac3e9e0074b420b130d70a37ed4b879cdd"
+checksum = "6de3a605b3c338ed231a7171c6be802d9973471cba7bd52c71beaa8374006967"
 dependencies = [
  "cmake",
  "pkg-config",
