@@ -376,6 +376,7 @@ pub enum EventType {
 
     RenderTargetsReset = sys::events::SDL_EVENT_RENDER_TARGETS_RESET.0,
     RenderDeviceReset = sys::events::SDL_EVENT_RENDER_DEVICE_RESET.0,
+    RenderDeviceLost = sys::events::SDL_EVENT_RENDER_DEVICE_LOST.0,
 
     User = sys::events::SDL_EVENT_USER.0,
     Last = sys::events::SDL_EVENT_LAST.0,
@@ -497,6 +498,7 @@ impl TryFrom<u32> for EventType {
 
             SDL_EVENT_RENDER_TARGETS_RESET => RenderTargetsReset,
             SDL_EVENT_RENDER_DEVICE_RESET => RenderDeviceReset,
+            SDL_EVENT_RENDER_DEVICE_LOST => RenderDeviceLost,
 
             SDL_EVENT_USER => User,
             SDL_EVENT_LAST => Last,
@@ -1105,6 +1107,10 @@ pub enum Event {
         timestamp: u64,
     },
     RenderDeviceReset {
+        timestamp: u64,
+    },
+    /// The rendering device is permanently lost. The renderer must be recreated.
+    RenderDeviceLost {
         timestamp: u64,
     },
 
@@ -2428,6 +2434,9 @@ impl Event {
                 EventType::RenderDeviceReset => Event::RenderDeviceReset {
                     timestamp: raw.common.timestamp,
                 },
+                EventType::RenderDeviceLost => Event::RenderDeviceLost {
+                    timestamp: raw.common.timestamp,
+                },
 
                 EventType::First => panic!("Unused event, EventType::First, was encountered"),
                 EventType::Last => panic!("Unusable event, EventType::Last, was encountered"),
@@ -2565,6 +2574,7 @@ impl Event {
             | (Self::AudioDeviceRemoved { .. }, Self::AudioDeviceRemoved { .. })
             | (Self::RenderTargetsReset { .. }, Self::RenderTargetsReset { .. })
             | (Self::RenderDeviceReset { .. }, Self::RenderDeviceReset { .. })
+            | (Self::RenderDeviceLost { .. }, Self::RenderDeviceLost { .. })
             | (Self::User { .. }, Self::User { .. })
             | (Self::Unknown { .. }, Self::Unknown { .. }) => true,
             #[cfg(feature = "hidapi")]
@@ -2649,6 +2659,7 @@ impl Event {
             Self::PenAxis { timestamp, .. } => timestamp,
             Self::RenderTargetsReset { timestamp, .. } => timestamp,
             Self::RenderDeviceReset { timestamp, .. } => timestamp,
+            Self::RenderDeviceLost { timestamp, .. } => timestamp,
             Self::User { timestamp, .. } => timestamp,
             Self::Unknown { timestamp, .. } => timestamp,
         }
@@ -3078,7 +3089,9 @@ impl Event {
     pub fn is_render(&self) -> bool {
         matches!(
             self,
-            Self::RenderTargetsReset { .. } | Self::RenderDeviceReset { .. }
+            Self::RenderTargetsReset { .. }
+                | Self::RenderDeviceReset { .. }
+                | Self::RenderDeviceLost { .. }
         )
     }
 
@@ -3842,6 +3855,24 @@ mod test {
         } else {
             panic!()
         }
+    }
+
+    #[test]
+    fn test_from_ll_render_device_lost() {
+        let raw_event = sys::events::SDL_Event {
+            render: sys::events::SDL_RenderEvent {
+                r#type: sys::events::SDL_EVENT_RENDER_DEVICE_LOST,
+                timestamp: 7,
+                ..Default::default()
+            },
+        };
+        // SAFETY: The event type matches the initialized render member.
+        let event = unsafe { Event::from_ll(raw_event) };
+        assert_eq!(event, Event::RenderDeviceLost { timestamp: 7 });
+        assert!(event.is_same_kind_as(&Event::RenderDeviceLost { timestamp: 8 }));
+        assert!(!event.is_same_kind_as(&Event::RenderDeviceReset { timestamp: 7 }));
+        assert!(event.is_render());
+        assert_eq!(event.get_timestamp(), 7);
     }
 
     #[test]
