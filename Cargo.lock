@@ -1115,9 +1115,9 @@ checksum = "f0461903a7545a85fc0ae64bdd642ca86fc58c7e0a9422aa7ab108aba25dc1b9"
 
 [[package]]
 name = "sdl3-net-sys"
-version = "0.7.0+SDL-net-3.2.0"
+version = "0.7.1+SDL-net-3.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2db35fcc4c810d47fbac59147c1157618d84d7b52aa8644c997e995eef43c5c3"
+checksum = "4b20f4791694ae90a95d18abc9952dc17e009b577b1c5794d56d7352ae8a7315"
 dependencies = [
  "cmake",
  "rpkg-config",
