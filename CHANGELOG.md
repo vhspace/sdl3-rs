@@ -8,15 +8,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### <!-- 0 -->Added
+- Add button ordering flags ([#568](https://github.com/vhspace/sdl3-rs/pull/568))
+- Add DropPosition event ([#547](https://github.com/vhspace/sdl3-rs/pull/547))
+- Make Properties::raw public ([#534](https://github.com/vhspace/sdl3-rs/pull/534))
 - Add Display::get_current_display_mode ([#533](https://github.com/vhspace/sdl3-rs/pull/533))
 - Add Send/Sync WindowHandles struct for wgpu ([#394](https://github.com/vhspace/sdl3-rs/pull/394))
 
 ### <!-- 1 -->Changed
+- Run the PR title lint on pull_request ([#559](https://github.com/vhspace/sdl3-rs/pull/559))
 - Drop the changelog checks dispatch ([#531](https://github.com/vhspace/sdl3-rs/pull/531))
 - Dispatch checks on the changelog PR ([#529](https://github.com/vhspace/sdl3-rs/pull/529))
 
+### <!-- 2 -->Fixed
+- Map SDL_EVENT_RENDER_DEVICE_LOST ([#560](https://github.com/vhspace/sdl3-rs/pull/560))
+- Make PathInfo accessors public ([#541](https://github.com/vhspace/sdl3-rs/pull/541))
+- Handles that outlive or close what they don't own (gamepad, GL context, GPU command buffer) ([#558](https://github.com/vhspace/sdl3-rs/pull/558))
+- Leaks in log, gamepad mapping, touch, haptic and properties ([#554](https://github.com/vhspace/sdl3-rs/pull/554))
+- Map the ICC profile, display changed and hit test window events ([#535](https://github.com/vhspace/sdl3-rs/pull/535))
+
 ### <!-- 4 -->Dependencies
+- Bump softprops/action-gh-release from 3.0.5 to 3.1.0 ([#569](https://github.com/vhspace/sdl3-rs/pull/569))
+- Bump peter-evans/create-pull-request from 8.1.3 to 8.1.4 ([#567](https://github.com/vhspace/sdl3-rs/pull/567))
+- Bump libc from 0.2.191 to 0.2.192 ([#573](https://github.com/vhspace/sdl3-rs/pull/573))
+- Bump sdl3-net-sys from 0.7.0+SDL-net-3.2.0 to 0.7.1+SDL-net-3.2.0 ([#572](https://github.com/vhspace/sdl3-rs/pull/572))
+- Bump sdl3-ttf-sys from 0.7.2+SDL-ttf-3.2.2 to 0.7.3+SDL-ttf-3.2.2 ([#571](https://github.com/vhspace/sdl3-rs/pull/571))
+- Bump env_logger from 0.11.12 to 0.11.13 ([#561](https://github.com/vhspace/sdl3-rs/pull/561))
+- Bump rand from 0.10.4 to 0.10.5 ([#562](https://github.com/vhspace/sdl3-rs/pull/562))
+- Bump sdl3-image-sys from 0.7.1+SDL-image-3.4.8 to 0.7.2+SDL-image-3.4.10 ([#563](https://github.com/vhspace/sdl3-rs/pull/563))
+- Drop the stale windows-core dev pin ([#540](https://github.com/vhspace/sdl3-rs/pull/540))
+- Bump wgpu from 30.0.2 to 31.0.1 ([#545](https://github.com/vhspace/sdl3-rs/pull/545))
+- Bump dtolnay/rust-toolchain from 683b588c487a69d01f6c6ddf40f036ff682cc2c8 to d915a31d3cb64096b97269d1c7dd6373c82e7d31 ([#546](https://github.com/vhspace/sdl3-rs/pull/546))
+- Bump sdl3-mixer-sys from 0.7.0+SDL-mixer-3.2.4 to 0.7.1+SDL-mixer-3.2.6 ([#544](https://github.com/vhspace/sdl3-rs/pull/544))
+- Bump sdl3-ttf-sys from 0.7.1+SDL-ttf-3.2.2 to 0.7.2+SDL-ttf-3.2.2 ([#542](https://github.com/vhspace/sdl3-rs/pull/542))
+- Bump sdl3-sys from 0.7.3+SDL-3.4.20 to 0.7.4+SDL-3.4.22 ([#543](https://github.com/vhspace/sdl3-rs/pull/543))
+- Bump softprops/action-gh-release from 3.0.4 to 3.0.5 ([#538](https://github.com/vhspace/sdl3-rs/pull/538))
 - Bump amannn/action-semantic-pull-request from 6.1.3 to 6.1.4 ([#528](https://github.com/vhspace/sdl3-rs/pull/528))
+
+### <!-- 5 -->Documentation
+- Refresh README for crates.io ([#565](https://github.com/vhspace/sdl3-rs/pull/565))
 
 ## [0.23.0] - 2026-11-28
 
