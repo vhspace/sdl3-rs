@@ -19,6 +19,10 @@ bitflags! {
             sys::messagebox::SDL_MESSAGEBOX_WARNING.0;
         const INFORMATION =
             sys::messagebox::SDL_MESSAGEBOX_INFORMATION.0;
+        const BUTTONS_LEFT_TO_RIGHT =
+            sys::messagebox::SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT.0;
+        const BUTTONS_RIGHT_TO_LEFT =
+            sys::messagebox::SDL_MESSAGEBOX_BUTTONS_RIGHT_TO_LEFT.0;
     }
 }
 
