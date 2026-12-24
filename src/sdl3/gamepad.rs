@@ -4,7 +4,6 @@ use std::error;
 use std::ffi::{CStr, CString, NulError};
 use std::fmt;
 use std::io;
-use std::mem::transmute;
 use std::path::Path;
 
 #[cfg(feature = "hidapi")]
@@ -404,24 +403,18 @@ impl GamepadSubsystem {
         gamepad_type: GamepadType,
         button: Button,
     ) -> ButtonLabel {
-        let raw_gamepad_type: sys::gamepad::SDL_GamepadType;
-        unsafe {
-            raw_gamepad_type = transmute(gamepad_type);
-        }
-
-        let raw_button: sys::gamepad::SDL_GamepadButton;
-        unsafe {
-            raw_button = transmute(button);
-        }
+        let raw_gamepad_type = gamepad_type.to_ll();
+        let raw_button = button.to_ll();
 
         let raw =
             unsafe { sys::gamepad::SDL_GetGamepadButtonLabelForType(raw_gamepad_type, raw_button) };
-        unsafe { transmute(raw) }
+        ButtonLabel::from_ll(raw).unwrap_or(ButtonLabel::Unknown)
     }
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum GamepadType {
     Unknown = sys::gamepad::SDL_GamepadType::UNKNOWN.0,
     Standard = sys::gamepad::SDL_GamepadType::STANDARD.0,
@@ -434,6 +427,8 @@ pub enum GamepadType {
     NintendoSwitchJoyconLeft = sys::gamepad::SDL_GamepadType::NINTENDO_SWITCH_JOYCON_LEFT.0,
     NintendoSwitchJoyconRight = sys::gamepad::SDL_GamepadType::NINTENDO_SWITCH_JOYCON_RIGHT.0,
     NintendoSwitchJoyconPair = sys::gamepad::SDL_GamepadType::NINTENDO_SWITCH_JOYCON_PAIR.0,
+    GameCube = sys::gamepad::SDL_GamepadType::GAMECUBE.0,
+    Steam = sys::gamepad::SDL_GamepadType::STEAM.0,
 }
 
 impl GamepadType {
@@ -447,16 +442,13 @@ impl GamepadType {
             // string contains a nul byte - it won't match anything.
             Err(_) => sys::gamepad::SDL_GamepadType::UNKNOWN,
         };
-        unsafe { transmute(raw) }
+        GamepadType::from_ll(raw)
     }
 
     /// Return a string for a given GamepadType
     #[doc(alias = "SDL_GetGamepadStringForType")]
     pub fn string(self) -> String {
-        let raw_type: sys::gamepad::SDL_GamepadType;
-        unsafe {
-            raw_type = transmute(self);
-        }
+        let raw_type = self.to_ll();
         let string = unsafe { sys::gamepad::SDL_GetGamepadStringForType(raw_type) };
         c_str_to_string(string)
     }
@@ -480,6 +472,8 @@ impl GamepadType {
             sys::gamepad::SDL_GamepadType::NINTENDO_SWITCH_JOYCON_PAIR => {
                 GamepadType::NintendoSwitchJoyconPair
             }
+            sys::gamepad::SDL_GamepadType::GAMECUBE => GamepadType::GameCube,
+            sys::gamepad::SDL_GamepadType::STEAM => GamepadType::Steam,
 
             _ => GamepadType::Unknown,
         }
@@ -504,6 +498,8 @@ impl GamepadType {
             GamepadType::NintendoSwitchJoyconPair => {
                 sys::gamepad::SDL_GamepadType::NINTENDO_SWITCH_JOYCON_PAIR
             }
+            GamepadType::GameCube => sys::gamepad::SDL_GamepadType::GAMECUBE,
+            GamepadType::Steam => sys::gamepad::SDL_GamepadType::STEAM,
         }
     }
 }
@@ -539,10 +535,7 @@ impl Axis {
     /// the game controller mapping strings
     #[doc(alias = "SDL_GetGamepadStringForAxis")]
     pub fn string(self) -> String {
-        let axis: sys::gamepad::SDL_GamepadAxis;
-        unsafe {
-            axis = transmute(self);
-        }
+        let axis = self.to_ll();
 
         let string = unsafe { sys::gamepad::SDL_GetGamepadStringForAxis(axis) };
 
@@ -631,10 +624,7 @@ impl Button {
     /// the game controller mapping strings
     #[doc(alias = "SDL_GetGamepadStringForButton")]
     pub fn string(self) -> String {
-        let button: sys::gamepad::SDL_GamepadButton;
-        unsafe {
-            button = transmute(self);
-        }
+        let button = self.to_ll();
 
         let string = unsafe { sys::gamepad::SDL_GetGamepadStringForButton(button) };
 
@@ -993,10 +983,7 @@ impl Gamepad {
     /// Return whether the gamepad has a given axis.
     #[doc(alias = "SDL_GamepadHasAxis")]
     pub fn has_axis(&self, axis: Axis) -> bool {
-        let raw_axis: sys::gamepad::SDL_GamepadAxis;
-        unsafe {
-            raw_axis = transmute(axis);
-        }
+        let raw_axis = axis.to_ll();
         unsafe { sys::gamepad::SDL_GamepadHasAxis(self.raw, raw_axis) }
     }
 
@@ -1008,10 +995,7 @@ impl Gamepad {
         // Fortunately, an error can only occur if the controller pointer is NULL.
         // There should be no apparent reason for this to change in the future.
 
-        let raw_axis: sys::gamepad::SDL_GamepadAxis;
-        unsafe {
-            raw_axis = transmute(axis);
-        }
+        let raw_axis = axis.to_ll();
 
         unsafe { sys::gamepad::SDL_GetGamepadAxis(self.raw, raw_axis) }
     }
@@ -1019,10 +1003,7 @@ impl Gamepad {
     /// Return whether the gamepad has a given button.
     #[doc(alias = "SDL_GamepadHasButton")]
     pub fn has_button(&self, button: Button) -> bool {
-        let raw_button: sys::gamepad::SDL_GamepadButton;
-        unsafe {
-            raw_button = transmute(button);
-        }
+        let raw_button = button.to_ll();
         unsafe { sys::gamepad::SDL_GamepadHasButton(self.raw, raw_button) }
     }
 
@@ -1034,10 +1015,7 @@ impl Gamepad {
         // Fortunately, an error can only occur if the controller pointer is NULL.
         // There should be no apparent reason for this to change in the future.
 
-        let raw_button: sys::gamepad::SDL_GamepadButton;
-        unsafe {
-            raw_button = transmute(button);
-        }
+        let raw_button = button.to_ll();
 
         unsafe { sys::gamepad::SDL_GetGamepadButton(self.raw, raw_button) }
     }
@@ -1045,13 +1023,10 @@ impl Gamepad {
     /// Return the label of a button on this gamepad
     #[doc(alias = "SDL_GetGamepadButtonLabel")]
     pub fn button_label_for_gamepad_type(&self, button: Button) -> ButtonLabel {
-        let raw_button: sys::gamepad::SDL_GamepadButton;
-        unsafe {
-            raw_button = transmute(button);
-        }
+        let raw_button = button.to_ll();
 
         let raw = unsafe { sys::gamepad::SDL_GetGamepadButtonLabel(self.raw, raw_button) };
-        unsafe { transmute(raw) }
+        ButtonLabel::from_ll(raw).unwrap_or(ButtonLabel::Unknown)
     }
 
     /// Return the number of touchpads on this gamepad
@@ -1303,5 +1278,50 @@ fn c_str_to_string_or_err(c_str: *const c_char) -> Result<String, Error> {
                 .unwrap()
                 .to_owned()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gamepad_type_from_string() {
+        assert_eq!(GamepadType::from_string("gamecube"), GamepadType::GameCube);
+        assert_eq!(GamepadType::from_string("steam"), GamepadType::Steam);
+        assert_eq!(GamepadType::from_string("bogus"), GamepadType::Unknown);
+        assert_eq!(GamepadType::from_string("ps5\0"), GamepadType::Unknown);
+    }
+
+    #[test]
+    fn gamepad_type_from_ll_out_of_range() {
+        for raw in [-1, i32::MAX] {
+            assert_eq!(
+                GamepadType::from_ll(sys::gamepad::SDL_GamepadType(raw)),
+                GamepadType::Unknown
+            );
+        }
+    }
+
+    #[test]
+    fn gamepad_type_round_trip() {
+        for gamepad_type in [
+            GamepadType::Unknown,
+            GamepadType::Standard,
+            GamepadType::Xbox360,
+            GamepadType::XboxOne,
+            GamepadType::PS3,
+            GamepadType::PS4,
+            GamepadType::PS5,
+            GamepadType::NintendoSwitchPro,
+            GamepadType::NintendoSwitchJoyconLeft,
+            GamepadType::NintendoSwitchJoyconRight,
+            GamepadType::NintendoSwitchJoyconPair,
+            GamepadType::GameCube,
+            GamepadType::Steam,
+        ] {
+            assert_eq!(gamepad_type.to_ll().0, gamepad_type as i32);
+            assert_eq!(GamepadType::from_ll(gamepad_type.to_ll()), gamepad_type);
+        }
     }
 }
