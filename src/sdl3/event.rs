@@ -5,11 +5,10 @@ Event Handling
 use std::borrow::ToOwned;
 use std::collections::HashMap;
 use std::convert::TryFrom;
-use std::ffi::CStr;
+use std::ffi::{c_char, CStr};
 use std::iter::FromIterator;
 use std::marker::PhantomData;
 use std::mem;
-use std::mem::transmute;
 use std::ptr;
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
@@ -38,6 +37,7 @@ use sys::events::{
     SDL_MouseWheelEvent,
 };
 use sys::everything::SDL_DisplayOrientation;
+use sys::gamepad::{SDL_GamepadAxis, SDL_GamepadButton};
 use sys::stdinc::Uint16;
 
 struct CustomEventTypeMaps {
@@ -524,7 +524,7 @@ pub enum DisplayEvent {
 impl DisplayEvent {
     #[allow(clippy::match_same_arms)]
     fn from_ll(id: u32, data1: i32) -> DisplayEvent {
-        match unsafe { transmute(id) } {
+        match SDL_EventType(id) {
             sys::events::SDL_EVENT_DISPLAY_ORIENTATION => {
                 let orientation = if data1 > SDL_DisplayOrientation::PORTRAIT_FLIPPED.0 {
                     Orientation::Unknown
@@ -1227,6 +1227,20 @@ impl Event {
     #[inline]
     fn audio_device_id_from_ll(id: sys::audio::SDL_AudioDeviceID) -> u32 {
         id.0
+    }
+
+    /// Null becomes an empty string, invalid UTF-8 is replaced.
+    ///
+    /// # Safety
+    ///
+    /// `text` must be null or point to a valid C string.
+    unsafe fn text_from_ll(text: *const c_char) -> String {
+        if text.is_null() {
+            return String::new();
+        }
+        unsafe { CStr::from_ptr(text) }
+            .to_string_lossy()
+            .into_owned()
     }
 
     // Required to be public since this is a wrapper on FFI and access to low level
@@ -1949,17 +1963,10 @@ impl Event {
                 EventType::TextEditing => {
                     let event = raw.edit;
 
-                    // event.text is a *const c_char (pointer to a C string)
-                    let c_str: &CStr = CStr::from_ptr(event.text);
-
-                    // Convert the CStr to a Rust &str
-                    let text_str = c_str.to_str().expect("Invalid UTF-8 string");
-                    let text = text_str.to_owned();
-
                     Event::TextEditing {
                         timestamp: event.timestamp,
                         window_id: Self::window_id_from_ll(event.windowID),
-                        text,
+                        text: Self::text_from_ll(event.text),
                         start: event.start,
                         length: event.length,
                     }
@@ -1967,17 +1974,10 @@ impl Event {
                 EventType::TextInput => {
                     let event = raw.text;
 
-                    // event.text is a *const c_char (pointer to a C string)
-                    let c_str: &CStr = CStr::from_ptr(event.text);
-
-                    // Convert the CStr to a Rust &str
-                    let text_str = c_str.to_str().expect("Invalid UTF-8 string");
-                    let text = text_str.to_owned();
-
                     Event::TextInput {
                         timestamp: event.timestamp,
                         window_id: Self::window_id_from_ll(event.windowID),
-                        text,
+                        text: Self::text_from_ll(event.text),
                     }
                 }
 
@@ -2032,7 +2032,8 @@ impl Event {
                         which: Self::mouse_id_from_ll(event.which),
                         x: event.x,
                         y: event.y,
-                        direction: event.direction.into(),
+                        // `From<SDL_MouseWheelDirection>` panics on negative values.
+                        direction: MouseWheelDirection::from_ll(event.direction.0 as u32),
                         mouse_x: event.mouse_x,
                         mouse_y: event.mouse_y,
                         integer_x: event.integer_x,
@@ -2091,7 +2092,13 @@ impl Event {
 
                 EventType::GamepadAxisMotion => {
                     let event = raw.gaxis;
-                    let axis = gamepad::Axis::from_ll(transmute(event.axis as i32)).unwrap();
+                    let Some(axis) = gamepad::Axis::from_ll(SDL_GamepadAxis(event.axis.into()))
+                    else {
+                        return Event::Unknown {
+                            timestamp: event.timestamp,
+                            type_: raw_type,
+                        };
+                    };
 
                     Event::GamepadAxisMotion {
                         timestamp: event.timestamp,
@@ -2102,7 +2109,14 @@ impl Event {
                 }
                 EventType::GamepadButtonDown => {
                     let event = raw.gbutton;
-                    let button = gamepad::Button::from_ll(transmute(event.button as i32)).unwrap();
+                    let Some(button) =
+                        gamepad::Button::from_ll(SDL_GamepadButton(event.button.into()))
+                    else {
+                        return Event::Unknown {
+                            timestamp: event.timestamp,
+                            type_: raw_type,
+                        };
+                    };
 
                     Event::GamepadButtonDown {
                         timestamp: event.timestamp,
@@ -2112,7 +2126,14 @@ impl Event {
                 }
                 EventType::GamepadButtonUp => {
                     let event = raw.gbutton;
-                    let button = gamepad::Button::from_ll(transmute(event.button as i32)).unwrap();
+                    let Some(button) =
+                        gamepad::Button::from_ll(SDL_GamepadButton(event.button.into()))
+                    else {
+                        return Event::Unknown {
+                            timestamp: event.timestamp,
+                            type_: raw_type,
+                        };
+                    };
 
                     Event::GamepadButtonUp {
                         timestamp: event.timestamp,
@@ -2278,25 +2299,19 @@ impl Event {
                 EventType::DropFile => {
                     let event = raw.drop;
 
-                    let buf = CStr::from_ptr(event.data as *const _).to_bytes();
-                    let text = String::from_utf8_lossy(buf).to_string();
-
                     Event::DropFile {
                         timestamp: event.timestamp,
                         window_id: Self::window_id_from_ll(event.windowID),
-                        filename: text,
+                        filename: Self::text_from_ll(event.data),
                     }
                 }
                 EventType::DropText => {
                     let event = raw.drop;
 
-                    let buf = CStr::from_ptr(event.data as *const _).to_bytes();
-                    let text = String::from_utf8_lossy(buf).to_string();
-
                     Event::DropText {
                         timestamp: event.timestamp,
                         window_id: Self::window_id_from_ll(event.windowID),
-                        filename: text,
+                        filename: Self::text_from_ll(event.data),
                     }
                 }
                 EventType::DropBegin => {
@@ -2438,8 +2453,11 @@ impl Event {
                     timestamp: raw.common.timestamp,
                 },
 
-                EventType::First => panic!("Unused event, EventType::First, was encountered"),
-                EventType::Last => panic!("Unusable event, EventType::Last, was encountered"),
+                // Range markers, but SDL_PushEvent accepts them.
+                EventType::First | EventType::Last => Event::Unknown {
+                    timestamp: raw.common.timestamp,
+                    type_: raw_type,
+                },
 
                 // If we have no other match and the event type is >= 32768
                 // this is a user event
@@ -3561,6 +3579,8 @@ impl<F: FnMut(Event) + Send + 'static> EventWatchCallback for F {
 mod test {
     use crate::sys;
     use crate::video::Display;
+    use std::ffi::c_char;
+    use std::ptr;
 
     use super::super::gamepad::{Axis, Button};
     use super::super::joystick::{HatState, JoystickId};
@@ -3899,6 +3919,263 @@ mod test {
             assert_eq!(keymod, Mod::all());
         } else {
             panic!()
+        }
+    }
+
+    fn from_raw_gamepad_axis(axis: u8) -> Event {
+        // SAFETY: The event type matches the initialized gaxis member.
+        unsafe {
+            Event::from_ll(sys::events::SDL_Event {
+                gaxis: sys::events::SDL_GamepadAxisEvent {
+                    r#type: sys::events::SDL_EVENT_GAMEPAD_AXIS_MOTION,
+                    timestamp: 7,
+                    which: sys::joystick::SDL_JoystickID(1),
+                    axis,
+                    value: 42,
+                    ..Default::default()
+                },
+            })
+        }
+    }
+
+    fn from_raw_gamepad_button(r#type: sys::events::SDL_EventType, button: u8) -> Event {
+        // SAFETY: Callers only pass gamepad button event types.
+        unsafe {
+            Event::from_ll(sys::events::SDL_Event {
+                gbutton: sys::events::SDL_GamepadButtonEvent {
+                    r#type,
+                    timestamp: 7,
+                    which: sys::joystick::SDL_JoystickID(1),
+                    button,
+                    ..Default::default()
+                },
+            })
+        }
+    }
+
+    fn from_raw_text_input(text: *const c_char) -> Event {
+        // SAFETY: Callers pass null or a pointer to a live C string.
+        unsafe {
+            Event::from_ll(sys::events::SDL_Event {
+                text: sys::events::SDL_TextInputEvent {
+                    r#type: sys::events::SDL_EVENT_TEXT_INPUT,
+                    timestamp: 7,
+                    windowID: sys::video::SDL_WindowID(1),
+                    text,
+                    ..Default::default()
+                },
+            })
+        }
+    }
+
+    fn from_raw_text_editing(text: *const c_char) -> Event {
+        // SAFETY: Callers pass null or a pointer to a live C string.
+        unsafe {
+            Event::from_ll(sys::events::SDL_Event {
+                edit: sys::events::SDL_TextEditingEvent {
+                    r#type: sys::events::SDL_EVENT_TEXT_EDITING,
+                    timestamp: 7,
+                    windowID: sys::video::SDL_WindowID(1),
+                    text,
+                    start: 2,
+                    length: 3,
+                    ..Default::default()
+                },
+            })
+        }
+    }
+
+    fn from_raw_drop(r#type: sys::events::SDL_EventType, data: *const c_char) -> Event {
+        // SAFETY: Callers pass null or a pointer to a live C string.
+        unsafe {
+            Event::from_ll(sys::events::SDL_Event {
+                drop: sys::events::SDL_DropEvent {
+                    r#type,
+                    timestamp: 7,
+                    windowID: sys::video::SDL_WindowID(1),
+                    data,
+                    ..Default::default()
+                },
+            })
+        }
+    }
+
+    fn text_input(text: &str) -> Event {
+        Event::TextInput {
+            timestamp: 7,
+            window_id: 1,
+            text: text.to_owned(),
+        }
+    }
+
+    fn text_editing(text: &str) -> Event {
+        Event::TextEditing {
+            timestamp: 7,
+            window_id: 1,
+            text: text.to_owned(),
+            start: 2,
+            length: 3,
+        }
+    }
+
+    #[test]
+    fn test_from_ll_gamepad_axis() {
+        assert_eq!(
+            from_raw_gamepad_axis(sys::gamepad::SDL_GAMEPAD_AXIS_LEFTY.0 as u8),
+            Event::GamepadAxisMotion {
+                timestamp: 7,
+                which: JoystickId::new(1),
+                axis: Axis::LeftY,
+                value: 42,
+            }
+        );
+    }
+
+    #[test]
+    fn test_from_ll_gamepad_axis_unknown() {
+        for axis in [sys::gamepad::SDL_GAMEPAD_AXIS_COUNT.0 as u8, u8::MAX] {
+            assert_eq!(
+                from_raw_gamepad_axis(axis),
+                Event::Unknown {
+                    timestamp: 7,
+                    type_: sys::events::SDL_EVENT_GAMEPAD_AXIS_MOTION.0,
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn test_from_ll_gamepad_button() {
+        let button = sys::gamepad::SDL_GAMEPAD_BUTTON_START.0 as u8;
+        assert_eq!(
+            from_raw_gamepad_button(sys::events::SDL_EVENT_GAMEPAD_BUTTON_DOWN, button),
+            Event::GamepadButtonDown {
+                timestamp: 7,
+                which: JoystickId::new(1),
+                button: Button::Start,
+            }
+        );
+        assert_eq!(
+            from_raw_gamepad_button(sys::events::SDL_EVENT_GAMEPAD_BUTTON_UP, button),
+            Event::GamepadButtonUp {
+                timestamp: 7,
+                which: JoystickId::new(1),
+                button: Button::Start,
+            }
+        );
+    }
+
+    #[test]
+    fn test_from_ll_gamepad_button_down_unknown() {
+        assert_eq!(
+            from_raw_gamepad_button(sys::events::SDL_EVENT_GAMEPAD_BUTTON_DOWN, u8::MAX),
+            Event::Unknown {
+                timestamp: 7,
+                type_: sys::events::SDL_EVENT_GAMEPAD_BUTTON_DOWN.0,
+            }
+        );
+    }
+
+    #[test]
+    fn test_from_ll_gamepad_button_up_unknown() {
+        assert_eq!(
+            from_raw_gamepad_button(sys::events::SDL_EVENT_GAMEPAD_BUTTON_UP, u8::MAX),
+            Event::Unknown {
+                timestamp: 7,
+                type_: sys::events::SDL_EVENT_GAMEPAD_BUTTON_UP.0,
+            }
+        );
+    }
+
+    #[test]
+    fn test_from_ll_text_valid() {
+        let text = c"h\u{e9}llo".as_ptr();
+        assert_eq!(from_raw_text_input(text), text_input("h\u{e9}llo"));
+        assert_eq!(from_raw_text_editing(text), text_editing("h\u{e9}llo"));
+    }
+
+    #[test]
+    fn test_from_ll_text_input_invalid_utf8() {
+        assert_eq!(
+            from_raw_text_input(c"a\xffb".as_ptr()),
+            text_input("a\u{fffd}b")
+        );
+    }
+
+    #[test]
+    fn test_from_ll_text_editing_invalid_utf8() {
+        assert_eq!(
+            from_raw_text_editing(c"a\xffb".as_ptr()),
+            text_editing("a\u{fffd}b")
+        );
+    }
+
+    #[test]
+    fn test_from_ll_text_input_null() {
+        assert_eq!(from_raw_text_input(ptr::null()), text_input(""));
+    }
+
+    #[test]
+    fn test_from_ll_text_editing_null() {
+        assert_eq!(from_raw_text_editing(ptr::null()), text_editing(""));
+    }
+
+    #[test]
+    fn test_from_ll_drop_null() {
+        assert_eq!(
+            from_raw_drop(sys::events::SDL_EVENT_DROP_FILE, ptr::null()),
+            Event::DropFile {
+                timestamp: 7,
+                window_id: 1,
+                filename: String::new(),
+            }
+        );
+        assert_eq!(
+            from_raw_drop(sys::events::SDL_EVENT_DROP_TEXT, ptr::null()),
+            Event::DropText {
+                timestamp: 7,
+                window_id: 1,
+                filename: String::new(),
+            }
+        );
+    }
+
+    #[test]
+    fn test_from_ll_mouse_wheel_unknown_direction() {
+        let raw_event = sys::events::SDL_Event {
+            wheel: sys::events::SDL_MouseWheelEvent {
+                r#type: sys::events::SDL_EVENT_MOUSE_WHEEL,
+                direction: sys::mouse::SDL_MouseWheelDirection(-1),
+                ..Default::default()
+            },
+        };
+        // SAFETY: The event type matches the initialized wheel member.
+        match unsafe { Event::from_ll(raw_event) } {
+            Event::MouseWheel { direction, .. } => {
+                assert_eq!(direction, MouseWheelDirection::Unknown(u32::MAX));
+            }
+            event => panic!("unexpected event: {event:?}"),
+        }
+    }
+
+    #[test]
+    fn test_from_ll_first_and_last() {
+        for r#type in [sys::events::SDL_EVENT_FIRST, sys::events::SDL_EVENT_LAST] {
+            let raw_event = sys::events::SDL_Event {
+                common: sys::events::SDL_CommonEvent {
+                    r#type: r#type.0,
+                    timestamp: 7,
+                    ..Default::default()
+                },
+            };
+            // SAFETY: Only the common header is read for these types.
+            assert_eq!(
+                unsafe { Event::from_ll(raw_event) },
+                Event::Unknown {
+                    timestamp: 7,
+                    type_: r#type.0,
+                }
+            );
         }
     }
 }
