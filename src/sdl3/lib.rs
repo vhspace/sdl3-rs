@@ -74,7 +74,6 @@
 //! |---------------------|------------------------------------------------------------------------|-----------------------|
 //! | `ash`               | Use Vulkan types from the ash crate                                    | Implemented           |
 //! | `unsafe_textures`   | Skip lifetime tracking for textures; you must manage destruction safety yourself | Implemented (unsafe opt-in) |
-//! | `gfx`               | Legacy SDL_gfx drawing helpers; blocked on an SDL3_gfx C library       | Blocked               |
 //! | `mixer`             | SDL3_mixer bindings for audio mixing and playback                      | Implemented           |
 //! | `image`             | Enable SDL_image helpers for loading/saving surfaces and textures      | Implemented           |
 //! | `ttf`               | Enable SDL_ttf font/text rendering APIs                                | Implemented           |
@@ -98,8 +97,6 @@
 
 #[macro_use]
 extern crate bitflags;
-#[cfg(feature = "gfx")]
-extern crate c_vec;
 pub extern crate libc;
 pub extern crate sdl3_sys as sys;
 // use sdl3_sys as sys;
@@ -140,8 +137,6 @@ pub mod version;
 pub mod video;
 
 // modules
-#[cfg(feature = "gfx")]
-pub mod gfx;
 #[cfg(feature = "image")]
 pub mod image;
 #[cfg(feature = "mixer")]

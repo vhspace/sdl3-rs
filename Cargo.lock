@@ -160,12 +160,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "c_vec"
-version = "2.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fdd7a427adc0135366d99db65b36dae9237130997e560ed61118041fb72be6e8"
-
-[[package]]
 name = "cc"
 version = "1.2.41"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1034,7 +1028,6 @@ name = "sdl3"
 version = "0.24.0"
 dependencies = [
  "bitflags",
- "c_vec",
  "env_logger",
  "libc",
  "objc2",

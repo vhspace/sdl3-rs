@@ -102,7 +102,6 @@ Some examples need an extra feature, such as `image` or `ttf`. Cargo will tell y
 | SDL_ttf | ✅ Supported (`ttf` feature) |
 | SDL_net | ✅ Supported (`net` feature) |
 | sdl3-main | ✅ Supported (`main` feature) |
-| SDL_gfx | 🟨 Waiting on an SDL3 port of the C library |
 | SDL_sound | ❌ Not currently supported |
 | SDL_shadercross | ❌ Not currently supported |
 

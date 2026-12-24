@@ -21,7 +21,6 @@ jobs:
           scopes: |
             deps
             deps-dev
-            gfx
             gpu
             hint
             image

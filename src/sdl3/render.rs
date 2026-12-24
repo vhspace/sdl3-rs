@@ -629,7 +629,7 @@ impl Canvas<Window> {
 impl<T: RenderTarget> Canvas<T> {
     /// Temporarily sets the target of `Canvas` to a `Texture`. This effectively allows rendering
     /// to a `Texture` in any way you want: you can make a `Texture` a combination of other
-    /// `Texture`s, be a complex geometry form with the `gfx` module, ... You can draw pixel by
+    /// `Texture`s, draw a complex geometric shape, ... You can draw pixel by
     /// pixel in it if you want, so you can do basically anything with that `Texture`.
     ///
     /// If you want to set the content of multiple `Texture` at once the most efficient way
