@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### <!-- 1 -->Changed
+- Remove the non-functional gfx module ([#578](https://github.com/vhspace/sdl3-rs/pull/578))
+
+### <!-- 2 -->Fixed
+- Use checked conversions for gamepad enums ([#580](https://github.com/vhspace/sdl3-rs/pull/580))
+- Keep closure alive while its callback runs ([#579](https://github.com/vhspace/sdl3-rs/pull/579))
+- Don't panic on unknown gamepad inputs or invalid UTF-8 ([#577](https://github.com/vhspace/sdl3-rs/pull/577))
+
+## [0.24.0] - 2026-12-24
+
 ### <!-- 0 -->Added
 - Add button ordering flags ([#568](https://github.com/vhspace/sdl3-rs/pull/568))
 - Add DropPosition event ([#547](https://github.com/vhspace/sdl3-rs/pull/547))
@@ -15,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add Send/Sync WindowHandles struct for wgpu ([#394](https://github.com/vhspace/sdl3-rs/pull/394))
 
 ### <!-- 1 -->Changed
+- Release 0.24.0 ([#574](https://github.com/vhspace/sdl3-rs/pull/574))
 - Run the PR title lint on pull_request ([#559](https://github.com/vhspace/sdl3-rs/pull/559))
 - Drop the changelog checks dispatch ([#531](https://github.com/vhspace/sdl3-rs/pull/531))
 - Dispatch checks on the changelog PR ([#529](https://github.com/vhspace/sdl3-rs/pull/529))
@@ -451,7 +462,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump bitflags from 2.9.0 to 2.9.1 ([#207](https://github.com/vhspace/sdl3-rs/pull/207))
 - Bump actions/cache from 3 to 4 ([#208](https://github.com/vhspace/sdl3-rs/pull/208))
 
-[unreleased]: https://github.com/vhspace/sdl3-rs/compare/v0.23.0...HEAD
+[unreleased]: https://github.com/vhspace/sdl3-rs/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/vhspace/sdl3-rs/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/vhspace/sdl3-rs/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/vhspace/sdl3-rs/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/vhspace/sdl3-rs/compare/v0.20.0...v0.22.0
