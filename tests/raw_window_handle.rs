@@ -96,11 +96,7 @@ mod raw_window_handle_test {
                 );
                 println!("Successfully received linux Wayland RawWindowHandle!");
             }
-            x => assert!(
-                false,
-                "Received wrong RawWindowHandle type for linux: {:?}",
-                x
-            ),
+            x => panic!("Received wrong RawWindowHandle type for linux: {:?}", x),
         }
         match window_as_handle.display_handle().unwrap().as_raw() {
             RawDisplayHandle::Xlib(x11_display) => {
@@ -117,11 +113,7 @@ mod raw_window_handle_test {
                     "Display for Wayland should not be null"
                 );
             }
-            x => assert!(
-                false,
-                "Received wrong RawDisplayHandle type for linux: {:?}",
-                x
-            ),
+            x => panic!("Received wrong RawDisplayHandle type for linux: {:?}", x),
         }
         test_window_handle_providers_match(window, window_as_handle);
     }
@@ -146,11 +138,7 @@ mod raw_window_handle_test {
                     "ns_view should not be null"
                 );
             }
-            x => assert!(
-                false,
-                "Received wrong RawWindowHandle type for macOS: {:?}",
-                x
-            ),
+            x => panic!("Received wrong RawWindowHandle type for macOS: {:?}", x),
         }
         let display_handle = match window_as_handle.display_handle() {
             Ok(v) => v,
@@ -161,11 +149,7 @@ mod raw_window_handle_test {
         };
         match display_handle.as_raw() {
             RawDisplayHandle::AppKit(_) => {}
-            x => assert!(
-                false,
-                "Received wrong RawDisplayHandle type for macOS: {:?}",
-                x
-            ),
+            x => panic!("Received wrong RawDisplayHandle type for macOS: {:?}", x),
         }
         test_window_handle_providers_match(window, window_as_handle);
     }

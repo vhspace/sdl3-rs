@@ -792,14 +792,12 @@ impl<T: RenderTarget> Canvas<T> {
         for<'r> F: FnMut(&'r mut Canvas<T>, &U),
         I: Iterator<Item = &'s (&'a mut Texture, U)>,
     {
-        for &(ref texture, ref user_context) in textures {
-            unsafe { self.set_raw_target(texture.raw) }
-                .map_err(|e| TargetRenderError::SdlError(e))?;
-            f(self, &user_context);
+        for (texture, user_context) in textures {
+            unsafe { self.set_raw_target(texture.raw) }.map_err(TargetRenderError::SdlError)?;
+            f(self, user_context);
         }
         // reset the target to its source
-        unsafe { self.set_raw_target(ptr::null_mut()) }
-            .map_err(|e| TargetRenderError::SdlError(e))?;
+        unsafe { self.set_raw_target(ptr::null_mut()) }.map_err(TargetRenderError::SdlError)?;
         Ok(())
     }
 }
@@ -908,10 +906,10 @@ fn ll_create_texture(
     // be multiples-of-two. See issue #334 for details.
     unsafe {
         match pixel_format.raw() {
-            sys::pixels::SDL_PIXELFORMAT_YV12 | sys::pixels::SDL_PIXELFORMAT_IYUV => {
-                if w % 2 != 0 || h % 2 != 0 {
-                    return Err(WidthMustBeMultipleOfTwoForFormat(width, pixel_format));
-                }
+            sys::pixels::SDL_PIXELFORMAT_YV12 | sys::pixels::SDL_PIXELFORMAT_IYUV
+                if w % 2 != 0 || h % 2 != 0 =>
+            {
+                return Err(WidthMustBeMultipleOfTwoForFormat(width, pixel_format));
             }
             _ => (),
         };

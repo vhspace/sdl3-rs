@@ -14,7 +14,7 @@ use sdl3::{
     Error,
 };
 
-#[repr(packed)]
+#[repr(C, packed)]
 #[derive(Copy, Clone)]
 pub struct VertexPosition {
     pub x: f32,

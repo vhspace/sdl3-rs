@@ -1,3 +1,6 @@
+// Handles are reference counted with `Arc` but are not `Send`/`Sync`.
+#![allow(clippy::arc_with_non_send_sync)]
+
 use crate::gpu::device::WeakDevice;
 
 mod buffer;

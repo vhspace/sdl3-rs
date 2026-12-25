@@ -39,10 +39,7 @@ impl SensorSubsystem {
         if sensor_ids.is_null() {
             Err(get_error())
         } else {
-            let ids = unsafe { std::slice::from_raw_parts(sensor_ids, count as usize) }
-                .iter()
-                .copied()
-                .collect::<Vec<_>>();
+            let ids = unsafe { std::slice::from_raw_parts(sensor_ids, count as usize) }.to_vec();
             unsafe { SDL_free(sensor_ids as *mut _) };
             Ok(ids)
         }
@@ -98,9 +95,9 @@ impl SensorType {
     }
 }
 
-impl Into<SDL_SensorType> for SensorType {
-    fn into(self) -> SDL_SensorType {
-        match self {
+impl From<SensorType> for SDL_SensorType {
+    fn from(sensor_type: SensorType) -> SDL_SensorType {
+        match sensor_type {
             SensorType::Unknown => SDL_SensorType::UNKNOWN,
             SensorType::Gyroscope => SDL_SensorType::GYRO,
             SensorType::Accelerometer => SDL_SensorType::ACCEL,
