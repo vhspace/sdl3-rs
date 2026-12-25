@@ -350,7 +350,7 @@ impl Device {
     #[doc(alias = "SDL_GDKSuspendGPU")]
     pub fn gdk_suspend(&self) {
         unsafe {
-            sys::gpu::SDL_GDKSuspendGPU(self.inner);
+            sys::gpu::SDL_GDKSuspendGPU(self.raw());
         }
     }
 
@@ -358,7 +358,7 @@ impl Device {
     #[doc(alias = "SDL_GDKResumeGPU")]
     pub fn gdk_resume(&self) {
         unsafe {
-            sys::gpu::SDL_GDKResumeGPU(self.inner);
+            sys::gpu::SDL_GDKResumeGPU(self.raw());
         }
     }
 }
