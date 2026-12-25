@@ -50,6 +50,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 The [API documentation](https://docs.rs/sdl3/latest/sdl3/) covers each module. For offline docs,
 run `cargo doc --package sdl3 --open`.
 
+The minimum supported Rust version is 1.85. Running the examples and tests may need a newer one.
+
 ## Linking SDL3
 
 With no linking feature enabled, `sdl3` links dynamically against an SDL3 library that's already

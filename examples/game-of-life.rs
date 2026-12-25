@@ -146,13 +146,13 @@ fn dummy_texture<'a>(
                     TextureColor::Yellow => {
                         for i in 0..SQUARE_SIZE {
                             for j in 0..SQUARE_SIZE {
-                                if (i + j).is_multiple_of(4) {
+                                if (i + j) % 4 == 0 {
                                     texture_canvas.set_draw_color(Color::RGB(255, 255, 0));
                                     texture_canvas
                                         .draw_point(Point::new(i as i32, j as i32))
                                         .expect("could not draw point");
                                 }
-                                if (i + j * 2).is_multiple_of(9) {
+                                if (i + j * 2) % 9 == 0 {
                                     texture_canvas.set_draw_color(Color::RGB(200, 200, 0));
                                     texture_canvas
                                         .draw_point(Point::new(i as i32, j as i32))
@@ -166,7 +166,7 @@ fn dummy_texture<'a>(
                             for j in 0..SQUARE_SIZE {
                                 // drawing pixel by pixel isn't very effective, but we only do it once and store
                                 // the texture afterwards so it's still alright!
-                                if (i + j).is_multiple_of(7) {
+                                if (i + j) % 7 == 0 {
                                     // this doesn't mean anything, there was some trial and error to find
                                     // something that wasn't too ugly
                                     texture_canvas.set_draw_color(Color::RGB(192, 192, 192));
@@ -174,7 +174,7 @@ fn dummy_texture<'a>(
                                         .draw_point(Point::new(i as i32, j as i32))
                                         .expect("could not draw point");
                                 }
-                                if (i + j * 2).is_multiple_of(5) {
+                                if (i + j * 2) % 5 == 0 {
                                     texture_canvas.set_draw_color(Color::RGB(64, 64, 64));
                                     texture_canvas
                                         .draw_point(Point::new(i as i32, j as i32))
@@ -188,7 +188,7 @@ fn dummy_texture<'a>(
                     for j in 0..SQUARE_SIZE {
                         // drawing pixel by pixel isn't very effective, but we only do it once and store
                         // the texture afterwards so it's still alright!
-                        if (i + j).is_multiple_of(7) {
+                        if (i + j) % 7 == 0 {
                             // this doesn't mean anything, there was some trial and serror to find
                             // something that wasn't too ugly
                             texture_canvas.set_draw_color(Color::RGB(192, 192, 192));
@@ -196,7 +196,7 @@ fn dummy_texture<'a>(
                                 .draw_point(Point::new(i as i32, j as i32))
                                 .expect("could not draw point");
                         }
-                        if (i + j * 2).is_multiple_of(5) {
+                        if (i + j * 2) % 5 == 0 {
                             texture_canvas.set_draw_color(Color::RGB(64, 64, 64));
                             texture_canvas
                                 .draw_point(Point::new(i as i32, j as i32))

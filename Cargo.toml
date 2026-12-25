@@ -16,6 +16,7 @@ categories = ["rendering", "api-bindings", "game-engines", "multimedia"]
 readme = "README.md"
 resolver = "2"
 edition = "2021"
+rust-version = "1.85"
 
 [lib]
 name = "sdl3"
