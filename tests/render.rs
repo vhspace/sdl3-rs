@@ -1,4 +1,7 @@
-use sdl3::{rect::Rect, render::create_renderer, render::ClippingRect};
+use sdl3::{
+    pixels::PixelFormat, rect::Rect, render::create_renderer, render::ClippingRect,
+    surface::Surface,
+};
 
 #[test]
 fn clipping_rect_intersection() {
@@ -110,4 +113,28 @@ fn creating_a_named_renderer() {
 
     // the software renderer should always be available
     create_renderer(window, Some(c"software")).unwrap();
+}
+
+#[test]
+fn multiple_texture_canvas_restores_previous_target() {
+    let mut canvas = Surface::new(8, 8, PixelFormat::RGBA32)
+        .unwrap()
+        .into_canvas()
+        .unwrap();
+    let creator = canvas.texture_creator();
+    let mut outer = creator.create_texture_target(None, 4, 4).unwrap();
+    let mut inner = creator.create_texture_target(None, 2, 2).unwrap();
+
+    canvas
+        .with_texture_canvas(&mut outer, |canvas| {
+            let textures = [(&mut inner, ())];
+            canvas
+                .with_multiple_texture_canvas(textures.iter(), |canvas, _| {
+                    assert_eq!(canvas.output_size().unwrap(), (2, 2));
+                })
+                .unwrap();
+            assert_eq!(canvas.output_size().unwrap(), (4, 4));
+        })
+        .unwrap();
+    assert_eq!(canvas.output_size().unwrap(), (8, 8));
 }
