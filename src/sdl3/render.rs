@@ -2562,13 +2562,13 @@ impl InternalTexture {
                             return Err(XMustBeMultipleOfTwoForFormat(r.x(), format));
                         } else if r.y() % 2 != 0 {
                             return Err(YMustBeMultipleOfTwoForFormat(r.y(), format));
-                        } else if !r.width().is_multiple_of(2) {
+                        } else if r.width() % 2 != 0 {
                             return Err(WidthMustBeMultipleOfTwoForFormat(r.width(), format));
-                        } else if !r.height().is_multiple_of(2) {
+                        } else if r.height() % 2 != 0 {
                             return Err(HeightMustBeMultipleOfTwoForFormat(r.height(), format));
                         }
                     };
-                    if !pitch.is_multiple_of(2) {
+                    if pitch % 2 != 0 {
                         return Err(PitchMustBeMultipleOfTwoForFormat(pitch, format));
                     }
                 }
@@ -2625,9 +2625,9 @@ impl InternalTexture {
                 return Err(XMustBeMultipleOfTwoForFormat(r.x()));
             } else if r.y() % 2 != 0 {
                 return Err(YMustBeMultipleOfTwoForFormat(r.y()));
-            } else if !r.width().is_multiple_of(2) {
+            } else if r.width() % 2 != 0 {
                 return Err(WidthMustBeMultipleOfTwoForFormat(r.width()));
-            } else if !r.height().is_multiple_of(2) {
+            } else if r.height() % 2 != 0 {
                 return Err(HeightMustBeMultipleOfTwoForFormat(r.height()));
             }
         };

@@ -202,3 +202,27 @@ jobs:
 
       - name: Check formatting
         run: cargo fmt --all -- --check
+
+  msrv:
+    name: Minimum Rust version
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Keep in step with rust-version in Cargo.toml.
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.85"
+
+      # Library only: dev-dependencies may need a newer Rust. Nothing links
+      # against SDL here, so it doesn't have to be built.
+      - name: Check library
+        env:
+          FEATURES: ash hidapi image main mixer net raw-window-handle ttf
+        run: |
+          cargo +1.85 check --lib --locked
+          cargo +1.85 check --lib --locked --features "$FEATURES"
+          cargo +1.85 check --lib --locked --features "$FEATURES unsafe_textures"

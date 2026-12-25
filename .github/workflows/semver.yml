@@ -1,0 +1,68 @@
+name: Semver
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: "always"
+
+on:
+  pull_request:
+    # "edited" reruns the check when the title changes.
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  semver-checks:
+    name: Undeclared breaking changes
+    runs-on: ubuntu-latest
+
+    steps:
+      # The checkout is the PR merged into its base branch, so HEAD^1 is the base.
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: Install cargo-semver-checks
+        uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
+        with:
+          tool: cargo-semver-checks
+          fallback: none
+
+      # unsafe_textures replaces the Texture API, so check with and without it.
+      # The build-from-source features are left out because rustdoc doesn't link.
+      - name: Compare with the base branch
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          FEATURES: ash,hidapi,image,main,mixer,net,raw-window-handle,ttf
+        run: |
+          breaking=false
+          for features in "$FEATURES" "$FEATURES,unsafe_textures"; do
+            status=0
+            cargo semver-checks \
+              --baseline-rev "HEAD^1" \
+              --release-type minor \
+              --only-explicit-features \
+              --features "$features" || status=$?
+            # 100 means breaking changes were found, anything else is a tool error.
+            case "$status" in
+              0) ;;
+              100) breaking=true ;;
+              *) exit "$status" ;;
+            esac
+          done
+
+          if [ "$breaking" = false ]; then
+            echo "No breaking changes found."
+          elif [[ "$PR_TITLE" =~ ^[^:]*!: ]]; then
+            echo "::notice::Breaking changes found, and declared in the PR title."
+          else
+            echo "::error::Breaking changes found. Avoid them, or add ! before the colon in the PR title."
+            exit 1
+          fi
