@@ -41,15 +41,23 @@ use sys::gamepad::{SDL_GamepadAxis, SDL_GamepadButton};
 use sys::stdinc::Uint16;
 
 struct CustomEventTypeMaps {
-    sdl_id_to_type_id: HashMap<u32, ::std::any::TypeId>,
     type_id_to_sdl_id: HashMap<::std::any::TypeId, u32>,
+    /// Payloads of pushed events that nobody has taken yet, by the number in `data2`.
+    payloads: HashMap<usize, CustomEventPayload>,
+    last_payload: usize,
+}
+
+struct CustomEventPayload {
+    type_id: ::std::any::TypeId,
+    address: usize,
 }
 
 impl CustomEventTypeMaps {
     fn new() -> Self {
         CustomEventTypeMaps {
-            sdl_id_to_type_id: HashMap::new(),
             type_id_to_sdl_id: HashMap::new(),
+            payloads: HashMap::new(),
+            last_payload: 0,
         }
     }
 }
@@ -195,7 +203,6 @@ impl crate::EventSubsystem {
             ));
         }
 
-        cet.sdl_id_to_type_id.insert(event_id, type_id);
         cet.type_id_to_sdl_id.insert(type_id, event_id);
 
         Ok(())
@@ -2492,29 +2499,30 @@ impl Event {
         matches!(*self, Event::User { .. })
     }
 
+    /// Takes the value out of an event pushed with
+    /// [`push_custom_event`](crate::EventSubsystem::push_custom_event).
+    ///
+    /// Returns `None` if the event wasn't pushed that way, if its value isn't a `T`, or if the
+    /// value has already been taken from this event or a clone of it.
     pub fn as_user_event_type<T: ::std::any::Any>(&self) -> Option<T> {
         use std::any::TypeId;
-        let type_id = TypeId::of::<Box<T>>();
 
-        let (event_id, event_box_ptr) = match *self {
-            Event::User { type_, data1, .. } => (type_, data1),
+        let (data1, data2) = match *self {
+            Event::User { data1, data2, .. } => (data1, data2),
             _ => return None,
         };
 
-        let cet = CUSTOM_EVENT_TYPES.lock().unwrap();
-
-        let event_type_id = match cet.sdl_id_to_type_id.get(&event_id) {
-            Some(id) => id,
-            None => {
-                panic!("internal error; could not find typeid")
-            }
-        };
-
-        if &type_id != event_type_id {
+        let mut cet = CUSTOM_EVENT_TYPES.lock().unwrap();
+        let payload = cet.payloads.get(&(data2 as usize))?;
+        if payload.type_id != TypeId::of::<Box<T>>() || payload.address != data1 as usize {
             return None;
         }
+        cet.payloads.remove(&(data2 as usize));
+        drop(cet);
 
-        let event_box: Box<T> = unsafe { Box::from_raw(event_box_ptr as *mut T) };
+        // SAFETY: `push_custom_event` got this pointer from a `Box<T>`, and removing the entry
+        // means nobody else can take it.
+        let event_box: Box<T> = unsafe { Box::from_raw(data1 as *mut T) };
 
         Some(*event_box)
     }
@@ -3459,7 +3467,7 @@ impl EventSender {
     /// ```
     pub fn push_custom_event<T: ::std::any::Any>(&self, event: T) -> Result<(), Error> {
         use std::any::TypeId;
-        let cet = CUSTOM_EVENT_TYPES.lock().unwrap();
+        let mut cet = CUSTOM_EVENT_TYPES.lock().unwrap();
         let type_id = TypeId::of::<Box<T>>();
 
         let user_event_id = *match cet.type_id_to_sdl_id.get(&type_id) {
@@ -3471,20 +3479,31 @@ impl EventSender {
             }
         };
 
-        let event_box = Box::new(event);
+        let data1 = Box::into_raw(Box::new(event)) as *mut c_void;
+        cet.last_payload += 1;
+        let payload = cet.last_payload;
+        cet.payloads.insert(
+            payload,
+            CustomEventPayload {
+                type_id,
+                address: data1 as usize,
+            },
+        );
+        drop(cet);
+
         let event = Event::User {
             timestamp: 0,
             window_id: 0,
             type_: user_event_id,
             code: 0,
-            data1: Box::into_raw(event_box) as *mut c_void,
-            data2: ::std::ptr::null_mut(),
+            data1,
+            data2: payload as *mut c_void,
         };
-        drop(cet);
 
-        self.push_event(event)?;
-
-        Ok(())
+        self.push_event(event.clone()).inspect_err(|_| {
+            // It never got into the queue, so free the value here.
+            drop(event.as_user_event_type::<T>());
+        })
     }
 }
 
