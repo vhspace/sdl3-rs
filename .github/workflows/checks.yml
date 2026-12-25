@@ -42,16 +42,16 @@ jobs:
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          toolchain: stable
+          # Pinned so new lints in a stable release don't break PRs.
+          toolchain: 1.100.1
           components: clippy
 
       - name: Fetch dependencies
-        run: cargo +stable fetch --locked
+        run: cargo +1.100.1 fetch --locked
 
-      # TODO: deny all warnings
       - name: Clippy
         run: |
-          cargo +stable \
+          cargo +1.100.1 \
             clippy \
             --verbose \
             --locked \
@@ -59,8 +59,7 @@ jobs:
             --all-targets \
             --features "${{ matrix.build_mode }} ${{ matrix.feature }}" \
             -- \
-            -A warnings \
-            -W clippy::not_unsafe_ptr_arg_deref
+            -D warnings
 
   build-version-features:
     name: Build - ${{ matrix.os }} - ${{ matrix.build_mode }} - feature ${{ matrix.feature }}
