@@ -1,5 +1,5 @@
 use sdl3::event::Event;
-use sdl3::image::{InitFlag, LoadTexture};
+use sdl3::image::LoadTexture;
 use sdl3::keyboard::Keycode;
 use sdl3::pixels::Color;
 use sdl3::render::{Texture, TextureCreator};
@@ -23,17 +23,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let sdl_context = sdl3::init()?;
         let video_subsystem = sdl_context.video()?;
         let font_context = sdl3::ttf::init().map_err(|e| e.to_string())?;
-        let _image_context = sdl3::image::init(InitFlag::PNG | InitFlag::JPG)?;
         let window = video_subsystem
             .window("rust-sdl3 resource-manager demo", 800, 600)
             .position_centered()
             .build()
             .map_err(|e| e.to_string())?;
-        let mut canvas = window
-            .into_canvas()
-            .software()
-            .build()
-            .map_err(|e| e.to_string())?;
+        let mut canvas = window.into_canvas();
         let texture_creator = canvas.texture_creator();
         let mut texture_manager = TextureManager::new(&texture_creator);
         let mut font_manager = FontManager::new(&font_context);
@@ -42,8 +37,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             size: 32,
         };
 
+        let mut event_pump = sdl_context.event_pump()?;
         'mainloop: loop {
-            for event in sdl_context.event_pump()?.poll_iter() {
+            for event in event_pump.poll_iter() {
                 match event {
                     Event::KeyDown {
                         keycode: Some(Keycode::Escape),
@@ -78,9 +74,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-type TextureManager<'l, T> =
-    ResourceManager<'l, Box<dyn std::error::Error>, Texture<'l>, TextureCreator<T>>;
-type FontManager<'l> = ResourceManager<'l, FontDetails, Font<'l, 'static>, Sdl3TtfContext>;
+type TextureManager<'l, T> = ResourceManager<'l, String, Texture<'l>, TextureCreator<T>>;
+type FontManager<'l> = ResourceManager<'l, FontDetails, Font<'static>, Sdl3TtfContext>;
 
 // Generic struct to cache any resource loaded by a ResourceLoader
 pub struct ResourceManager<'l, K, R, L>
@@ -100,7 +95,7 @@ where
     pub fn new(loader: &'l L) -> Self {
         ResourceManager {
             cache: HashMap::new(),
-            loader: loader,
+            loader,
         }
     }
 
@@ -126,21 +121,18 @@ where
 // TextureCreator knows how to load Textures
 impl<'l, T> ResourceLoader<'l, Texture<'l>> for TextureCreator<T> {
     type Args = str;
-    fn load(&'l self, path: &str) -> Result<Texture, Box<dyn std::error::Error>> {
+    fn load(&'l self, path: &str) -> Result<Texture<'l>, Box<dyn std::error::Error>> {
         println!("LOADED A TEXTURE");
-        self.load_texture(path)
+        Ok(self.load_texture(path)?)
     }
 }
 
 // Font Context knows how to load Fonts
-impl<'l> ResourceLoader<'l, Font<'l, 'static>> for Sdl3TtfContext {
+impl<'l> ResourceLoader<'l, Font<'static>> for Sdl3TtfContext {
     type Args = FontDetails;
-    fn load(
-        &'l self,
-        details: &FontDetails,
-    ) -> Result<Font<'l, 'static>, Box<dyn std::error::Error>> {
+    fn load(&'l self, details: &FontDetails) -> Result<Font<'static>, Box<dyn std::error::Error>> {
         println!("LOADED A FONT");
-        self.load_font(&details.path, details.size)
+        Ok(self.load_font(&details.path, details.size.into())?)
     }
 }
 
