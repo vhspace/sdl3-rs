@@ -25,6 +25,8 @@ fn test_events() {
 
     test3(&ev);
     test4(&ev, &mut ep);
+    test5(&ev, &mut ep);
+    test6(&ev, &mut ep);
 }
 
 fn test1(ev: &sdl3::EventSubsystem) {
@@ -111,6 +113,60 @@ fn test4(ev: &sdl3::EventSubsystem, ep: &mut sdl3::EventPump) {
         let e2 = received.as_user_event_type::<SomeEventTypeTest4>().unwrap();
         assert_eq!(e2.a, 42);
     }
+}
+
+/// Polling stops at the end of the batch SDL started earlier, so one pass may not get there.
+fn next_user_event(ep: &mut sdl3::EventPump) -> event::Event {
+    (0..3)
+        .find_map(|_| ep.poll_iter().find(|e| e.is_user_event()))
+        .unwrap()
+}
+
+struct SomeEventTypeTest5 {
+    text: String,
+}
+
+/// The payload can only be taken once, no matter how many copies of the event there are.
+fn test5(ev: &sdl3::EventSubsystem, ep: &mut sdl3::EventPump) {
+    ev.register_custom_event::<SomeEventTypeTest5>().unwrap();
+    ev.push_custom_event(SomeEventTypeTest5 {
+        text: "hello".to_owned(),
+    })
+    .unwrap();
+
+    let received = next_user_event(ep);
+    let copy = received.clone();
+
+    // Asking for the wrong type leaves the payload alone.
+    assert!(received
+        .as_user_event_type::<SomeEventTypeTest4>()
+        .is_none());
+
+    let payload = received.as_user_event_type::<SomeEventTypeTest5>().unwrap();
+    assert!(received
+        .as_user_event_type::<SomeEventTypeTest5>()
+        .is_none());
+    assert!(copy.as_user_event_type::<SomeEventTypeTest5>().is_none());
+    assert_eq!(payload.text, "hello");
+}
+
+/// User events that didn't come from `push_custom_event` have no payload to take.
+fn test6(ev: &sdl3::EventSubsystem, ep: &mut sdl3::EventPump) {
+    let type_ = unsafe { ev.register_event().unwrap() };
+    ev.push_event(event::Event::User {
+        timestamp: 0,
+        window_id: 0,
+        type_,
+        code: 0,
+        data1: 0x1234 as *mut _,
+        data2: 0x5678 as *mut _,
+    })
+    .unwrap();
+
+    let received = next_user_event(ep);
+    assert!(received
+        .as_user_event_type::<SomeEventTypeTest5>()
+        .is_none());
 }
 
 #[test]
