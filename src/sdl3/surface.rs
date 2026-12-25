@@ -101,6 +101,7 @@ impl AsMut<SurfaceRef> for Surface<'_> {
 }
 
 impl<'a> Surface<'a> {
+    #[allow(clippy::arc_with_non_send_sync)] // `context()` exposes the `Arc`
     pub unsafe fn from_ll<'b>(raw: *mut sys::surface::SDL_Surface) -> Surface<'b> {
         let context = SurfaceContext {
             raw,

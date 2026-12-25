@@ -150,7 +150,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let pass = device.begin_render_pass(&draw_cmd, &[color_target], None)?;
 
             pass.bind_graphics_pipeline(&pipeline);
-            pass.bind_vertex_storage_buffers(0, &[particle_buffer.clone()]);
+            pass.bind_vertex_storage_buffers(0, std::slice::from_ref(&particle_buffer));
             pass.draw_primitives(PARTICLE_COUNT as usize, 1, 0, 0);
 
             device.end_render_pass(pass);

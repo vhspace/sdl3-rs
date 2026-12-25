@@ -1,11 +1,18 @@
 #[cfg(not(feature = "unsafe_textures"))]
 use crate::game_of_life::{PLAYGROUND_HEIGHT, PLAYGROUND_WIDTH, SQUARE_SIZE};
+#[cfg(not(feature = "unsafe_textures"))]
 use sdl3::event::Event;
+#[cfg(not(feature = "unsafe_textures"))]
 use sdl3::keyboard::Keycode;
+#[cfg(not(feature = "unsafe_textures"))]
 use sdl3::mouse::MouseButton;
+#[cfg(not(feature = "unsafe_textures"))]
 use sdl3::pixels::Color;
+#[cfg(not(feature = "unsafe_textures"))]
 use sdl3::rect::Point;
+#[cfg(not(feature = "unsafe_textures"))]
 use sdl3::render::{Canvas, FRect, Texture, TextureCreator};
+#[cfg(not(feature = "unsafe_textures"))]
 use sdl3::video::{Window, WindowContext};
 
 #[cfg(not(feature = "unsafe_textures"))]

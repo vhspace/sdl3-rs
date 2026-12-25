@@ -870,6 +870,7 @@ pub struct Window {
 }
 
 impl From<WindowContext> for Window {
+    #[allow(clippy::arc_with_non_send_sync)] // `context()` exposes the `Arc`
     fn from(context: WindowContext) -> Window {
         Window {
             context: Arc::new(context),

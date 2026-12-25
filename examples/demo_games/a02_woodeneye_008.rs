@@ -70,11 +70,10 @@ fn shoot(shooter: usize, players: &mut [Player], players_len: usize) {
     let vz = -cos_yaw * cos_pitch;
 
     // Iterate through other players to check for hits
-    for i in 0..players_len {
+    for (i, target) in players.iter_mut().enumerate().take(players_len) {
         if i == shooter {
             continue; // Skip the shooter themselves
         }
-        let target = &mut players[i]; // Get a mutable reference to the target player
         let mut hit = 0; // Initialize hit counter for head and feet check
         for j in 0..2 {
             // Check head and feet
@@ -105,29 +104,29 @@ fn shoot(shooter: usize, players: &mut [Player], players_len: usize) {
     }
 }
 
-/// 1. update Function - Physics and Movement:
+// 1. update Function - Physics and Movement:
 
-/// Time Delta: The dt_ns (delta time in nanoseconds) is crucial for frame-rate independent physics. It's converted to seconds (time).
-/// Drag: drag = (-time * rate).exp(); calculates an exponential drag factor. This simulates air resistance or friction, slowing the player down over time. The higher rate is, the stronger the drag.
-/// Acceleration: The code calculates the player's acceleration based on the WASD keys pressed and the player's current yaw (horizontal rotation). It uses trigonometry (cos and sin) to determine the direction of movement in 2D (x and z axes). norm normalizes the direction vector.
-/// Velocity Update: The player's velocity is updated by:
-/// - Applying drag: player.vel[0] -= vel_x * diff; (and similarly for z).
-/// - Applying gravity: player.vel[1] -= grav * time;.
-/// - Applying acceleration: player.vel[0] += diff * acc_x / rate; (and similarly for z).
-/// Position Update: The player's position is updated using a combination of the current velocity and the calculated acceleration. The formula used is a discrete approximation of the equations of motion.
-/// Boundary Collision: The code now clamps the player's position to the map boundaries (-bound to bound). If a player hits a boundary, their velocity in that direction is set to 0.
-/// Jumping: The spacebar (keycode 16) now allows the player to jump. If the player is on the ground (y position is at the boundary), pressing space sets a vertical velocity.
-///
-/// 2. Mathematical Principles (Simplified):
-///
-/// Drag: The drag force is proportional to the player's velocity, acting in the opposite direction. The exponential form is common for simulating drag.
-/// Gravity: A constant downward acceleration is applied to the player's y-velocity.
-/// Equations of Motion (Simplified): The position updates are based on simplified versions of the following:
-/// - position = initial_position + velocity * time + 0.5 * acceleration * time^2
-/// - velocity = initial_velocity + acceleration * time
-/// The code uses a slightly different form to account for the changing acceleration due to drag.
-///
-/// 3. Frame Rate Independence: By using dt_ns, the physics calculations are adjusted based on the time elapsed between frames. This makes the game's physics behave more consistently regardless of the frame rate.
+// Time Delta: The dt_ns (delta time in nanoseconds) is crucial for frame-rate independent physics. It's converted to seconds (time).
+// Drag: drag = (-time * rate).exp(); calculates an exponential drag factor. This simulates air resistance or friction, slowing the player down over time. The higher rate is, the stronger the drag.
+// Acceleration: The code calculates the player's acceleration based on the WASD keys pressed and the player's current yaw (horizontal rotation). It uses trigonometry (cos and sin) to determine the direction of movement in 2D (x and z axes). norm normalizes the direction vector.
+// Velocity Update: The player's velocity is updated by:
+// - Applying drag: player.vel[0] -= vel_x * diff; (and similarly for z).
+// - Applying gravity: player.vel[1] -= grav * time;.
+// - Applying acceleration: player.vel[0] += diff * acc_x / rate; (and similarly for z).
+// Position Update: The player's position is updated using a combination of the current velocity and the calculated acceleration. The formula used is a discrete approximation of the equations of motion.
+// Boundary Collision: The code now clamps the player's position to the map boundaries (-bound to bound). If a player hits a boundary, their velocity in that direction is set to 0.
+// Jumping: The spacebar (keycode 16) now allows the player to jump. If the player is on the ground (y position is at the boundary), pressing space sets a vertical velocity.
+//
+// 2. Mathematical Principles (Simplified):
+//
+// Drag: The drag force is proportional to the player's velocity, acting in the opposite direction. The exponential form is common for simulating drag.
+// Gravity: A constant downward acceleration is applied to the player's y-velocity.
+// Equations of Motion (Simplified): The position updates are based on simplified versions of the following:
+// - position = initial_position + velocity * time + 0.5 * acceleration * time^2
+// - velocity = initial_velocity + acceleration * time
+// The code uses a slightly different form to account for the changing acceleration due to drag.
+//
+// 3. Frame Rate Independence: By using dt_ns, the physics calculations are adjusted based on the time elapsed between frames. This makes the game's physics behave more consistently regardless of the frame rate.
 
 // Function to update player positions and velocities based on input and physics
 fn update(players: &mut [Player], players_len: usize, dt_ns: u64) {
@@ -221,18 +220,19 @@ fn draw_circle(canvas: &mut Canvas<Window>, r: f32, x: f32, y: f32) {
     canvas.draw_lines(points.as_slice()).unwrap();
 }
 
-/// fn draw_clipped_segment()
-///
-/// 1. Clipping: The function implements a simple form of clipping against a plane defined by z = -w. This is a common technique in 3D graphics to prevent drawing objects that are behind the "camera" or outside the viewing frustum.
-/// The if az >= -w && bz >= -w check efficiently handles the case where both points of the line segment are behind the clipping plane.  No drawing is needed in this case.
-/// The code then checks each point individually (if az > -w and if bz > -w). If a point is behind the plane, the code calculates the intersection point of the line segment with the plane using linear interpolation.  The parameter t determines how far along the line segment the intersection occurs.
-///
-/// 2. Perspective Projection: After clipping, the code performs perspective projection.  This is what makes objects appear smaller as they are further away.
-/// ax = -z * ax / az; (and similarly for ay, bx, by): This is the perspective divide. Dividing by az (and bz) makes the coordinates scale inversely with distance, creating the perspective effect. -z is used because the code assumes the camera is looking along the negative z-axis.
-///
-/// 3 .Screen Coordinates:  The projected coordinates (ax, ay, bx, by) are then added to x and y respectively. These x and y values likely represent the origin or offset for the current viewport or camera. The y-coordinate is also negated (y - ay) because in most screen coordinate systems, the y-axis points downwards, while in typical Cartesian coordinate systems, it points upwards.
-///
-/// 4. Drawing: Finally, the canvas.draw_line function is used to draw the clipped and projected line segment.  The coordinates are converted to integers (as i32) before being passed to draw_line, as screen coordinates are typically integers.
+// fn draw_clipped_segment()
+//
+// 1. Clipping: The function implements a simple form of clipping against a plane defined by z = -w. This is a common technique in 3D graphics to prevent drawing objects that are behind the "camera" or outside the viewing frustum.
+// The if az >= -w && bz >= -w check efficiently handles the case where both points of the line segment are behind the clipping plane.  No drawing is needed in this case.
+// The code then checks each point individually (if az > -w and if bz > -w). If a point is behind the plane, the code calculates the intersection point of the line segment with the plane using linear interpolation.  The parameter t determines how far along the line segment the intersection occurs.
+//
+// 2. Perspective Projection: After clipping, the code performs perspective projection.  This is what makes objects appear smaller as they are further away.
+// ax = -z * ax / az; (and similarly for ay, bx, by): This is the perspective divide. Dividing by az (and bz) makes the coordinates scale inversely with distance, creating the perspective effect. -z is used because the code assumes the camera is looking along the negative z-axis.
+//
+// 3 .Screen Coordinates:  The projected coordinates (ax, ay, bx, by) are then added to x and y respectively. These x and y values likely represent the origin or offset for the current viewport or camera. The y-coordinate is also negated (y - ay) because in most screen coordinate systems, the y-axis points downwards, while in typical Cartesian coordinate systems, it points upwards.
+//
+// 4. Drawing: Finally, the canvas.draw_line function is used to draw the clipped and projected line segment.  The coordinates are converted to integers (as i32) before being passed to draw_line, as screen coordinates are typically integers.
+#[allow(clippy::too_many_arguments)] // same signature as the C original
 fn draw_clipped_segment(
     canvas: &mut Canvas<Window>,
     ax: f32,
@@ -381,11 +381,10 @@ fn draw(canvas: &mut Canvas<Window>, edges: &[[f32; 6]], players: &[Player], pla
             }
 
             // Draw other players
-            for j in 0..players_len {
+            for (j, target) in players.iter().enumerate().take(players_len) {
                 if i == j {
                     continue; // Don't draw the current player
                 }
-                let target = &players[j]; // Get the target player
                 canvas.set_draw_color(Color::RGB(
                     // Set the target player's color
                     target.color[0],
@@ -444,58 +443,58 @@ fn draw(canvas: &mut Canvas<Window>, edges: &[[f32; 6]], players: &[Player], pla
 
 fn init_players(players: &mut [Player], len: usize) {
     // Initialize player positions. Players are placed in a grid-like pattern.
-    for i in 0..len {
-        players[i].pos[0] = 8.0 * if i & 1 != 0 { -1.0 } else { 1.0 }; // x-position: +/- 8.0
-        players[i].pos[1] = 0.0; // y-position: 0.0
-        players[i].pos[2] =
+    for (i, player) in players.iter_mut().enumerate().take(len) {
+        player.pos[0] = 8.0 * if i & 1 != 0 { -1.0 } else { 1.0 }; // x-position: +/- 8.0
+        player.pos[1] = 0.0; // y-position: 0.0
+        player.pos[2] =
             8.0 * if i & 1 != 0 { -1.0 } else { 1.0 } * if i & 2 != 0 { -1.0 } else { 1.0 }; // z-position: +/- 8.0
 
         // Initialize player velocities to zero.
-        players[i].vel[0] = 0.0;
-        players[i].vel[1] = 0.0;
-        players[i].vel[2] = 0.0;
+        player.vel[0] = 0.0;
+        player.vel[1] = 0.0;
+        player.vel[2] = 0.0;
 
         // Initialize player yaw (horizontal rotation).  The initial yaw is set based on player index.
         // The bitwise operations distribute the players around the origin.
-        players[i].yaw = 0x20000000
+        player.yaw = 0x20000000
             + if i & 1 != 0 { 0x80000000 } else { 0 } // Adds 0x80000000 if the 0th bit is set (player 1 and 3)
             + if i & 2 != 0 { 0x40000000 } else { 0 }; // Adds 0x40000000 if the 1st bit is set (player 2 and 3)
 
         // Initialize player pitch (vertical rotation). All players start with the same pitch.
-        players[i].pitch = -0x08000000;
+        player.pitch = -0x08000000;
 
         // Set player radius and height.
-        players[i].radius = 0.5;
-        players[i].height = 1.5;
+        player.radius = 0.5;
+        player.height = 1.5;
 
         // Initialize WASD key states to 0 (not pressed).
-        players[i].wasd = 0;
+        player.wasd = 0;
 
         // Initialize mouse and keyboard IDs to 0 (not assigned).
-        players[i].mouse = 0;
-        players[i].keyboard = 0;
+        player.mouse = 0;
+        player.keyboard = 0;
 
         // Initialize player color based on player index.
         // This code uses bitwise operations to generate a variety of colors.
-        players[i].color[0] = if (1 << (i / 2)) & 2 != 0 { 0 } else { 0xff };
-        players[i].color[1] = if (1 << (i / 2)) & 1 != 0 { 0 } else { 0xff };
-        players[i].color[2] = if (1 << (i / 2)) & 4 != 0 { 0 } else { 0xff };
+        player.color[0] = if (1 << (i / 2)) & 2 != 0 { 0 } else { 0xff };
+        player.color[1] = if (1 << (i / 2)) & 1 != 0 { 0 } else { 0xff };
+        player.color[2] = if (1 << (i / 2)) & 4 != 0 { 0 } else { 0xff };
 
         // This part inverts the color components based on the player index for more variation.
-        players[i].color[0] = if i & 1 != 0 {
-            players[i].color[0]
+        player.color[0] = if i & 1 != 0 {
+            player.color[0]
         } else {
-            !players[i].color[0]
+            !player.color[0]
         };
-        players[i].color[1] = if i & 1 != 0 {
-            players[i].color[1]
+        player.color[1] = if i & 1 != 0 {
+            player.color[1]
         } else {
-            !players[i].color[1]
+            !player.color[1]
         };
-        players[i].color[2] = if i & 1 != 0 {
-            players[i].color[2]
+        player.color[2] = if i & 1 != 0 {
+            player.color[2]
         } else {
-            !players[i].color[2]
+            !player.color[2]
         };
     }
 }
@@ -584,11 +583,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         edges,
     };
 
-    // XXX: currently not in use, when we start using it delete the directive below
-    #[allow(unused_variables)]
-    let mut accumulator = 0u64;
-
-    let mut last_time = Instant::now();
     let mut past_time = Instant::now();
 
     'running: loop {
@@ -697,12 +691,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             &app_state.players,
             app_state.player_count,
         );
-
-        accumulator += 1;
-        if now.duration_since(last_time) > Duration::from_secs(1) {
-            last_time = now;
-            accumulator = 0;
-        }
 
         let elapsed = Instant::now().duration_since(now).as_nanos() as u64;
         if elapsed < 999999 {

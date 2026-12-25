@@ -17,7 +17,7 @@ use sdl3::{
 };
 use std::path::Path;
 
-#[repr(packed)]
+#[repr(C, packed)]
 #[derive(Copy, Clone)]
 pub struct Vertex {
     pub x: f32,

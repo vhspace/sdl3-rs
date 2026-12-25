@@ -99,11 +99,14 @@ impl<'a> SaveSurface for Surface<'a> {
 }
 
 /// Method extensions for creating Textures from a `TextureCreator`
+// `Texture` has no lifetime parameter with `unsafe_textures`, so `Texture<'_>` can't be used here.
+#[allow(mismatched_lifetime_syntaxes)]
 pub trait LoadTexture {
     fn load_texture<P: AsRef<Path>>(&self, filename: P) -> Result<Texture, Error>;
     fn load_texture_bytes(&self, buf: &[u8]) -> Result<Texture, Error>;
 }
 
+#[allow(mismatched_lifetime_syntaxes)] // see `LoadTexture`
 impl<T> LoadTexture for TextureCreator<T> {
     fn load_texture<P: AsRef<Path>>(&self, filename: P) -> Result<Texture, Error> {
         //! Loads an SDL Texture from a file
@@ -122,10 +125,8 @@ impl<T> LoadTexture for TextureCreator<T> {
     fn load_texture_bytes(&self, buf: &[u8]) -> Result<Texture, Error> {
         //! Loads an SDL Texture from a buffer that the format must be something supported by sdl3_image (png, jpeg, ect, but NOT RGBA8888 bytes for instance)
         unsafe {
-            let buf = sdl3_sys::iostream::SDL_IOFromMem(
-                buf.as_ptr() as *mut libc::c_void,
-                buf.len() as usize,
-            );
+            let buf =
+                sdl3_sys::iostream::SDL_IOFromMem(buf.as_ptr() as *mut libc::c_void, buf.len());
             let raw = image::IMG_LoadTexture_IO(self.raw(), buf, true); // close(free) buff after load
             if (raw as *mut ()).is_null() {
                 Err(get_error())
@@ -138,7 +139,7 @@ impl<T> LoadTexture for TextureCreator<T> {
 
 /// Returns the version of the dynamically linked `SDL_image` library
 pub fn get_linked_version() -> Version {
-    unsafe { Version::from_ll(image::IMG_Version()) }
+    Version::from_ll(image::IMG_Version())
 }
 
 #[inline]

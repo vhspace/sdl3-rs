@@ -47,7 +47,7 @@ mod game_of_life {
             }
 
             GameOfLife {
-                playground: playground,
+                playground,
                 state: State::Paused,
             }
         }
@@ -97,7 +97,7 @@ mod game_of_life {
                         }
                     }
                 }
-                if count > 3 || count < 2 {
+                if !(2..=3).contains(&count) {
                     *square = false;
                 } else if count == 3 {
                     *square = true;
@@ -119,13 +119,13 @@ mod game_of_life {
 }
 
 #[cfg(feature = "unsafe_textures")]
-fn dummy_texture<'a>(
+fn dummy_texture(
     canvas: &mut Canvas<Window>,
 ) -> Result<(Texture, Texture), Box<dyn std::error::Error>> {
     enum TextureColor {
         Yellow,
         White,
-    };
+    }
     let mut square_texture1 = canvas
         .create_texture_target(None, SQUARE_SIZE, SQUARE_SIZE)
         .map_err(|e| e.to_string())?;
@@ -134,7 +134,7 @@ fn dummy_texture<'a>(
         .map_err(|e| e.to_string())?;
     // let's change the textures we just created
     {
-        let textures = vec![
+        let textures = [
             (&mut square_texture1, TextureColor::Yellow),
             (&mut square_texture2, TextureColor::White),
         ];
@@ -300,7 +300,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             if *unit {
                 canvas.copy(
-                    &square_texture,
+                    square_texture,
                     None,
                     Rect::new(
                         ((i % PLAYGROUND_WIDTH) * SQUARE_SIZE) as i32,

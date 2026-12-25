@@ -1182,11 +1182,7 @@ impl Gamepad {
         enabled: bool,
     ) -> Result<(), IntegerOrSdlError> {
         let result = unsafe {
-            sys::gamepad::SDL_SetGamepadSensorEnabled(
-                self.raw,
-                sensor_type.into(),
-                if enabled { true } else { false },
-            )
+            sys::gamepad::SDL_SetGamepadSensorEnabled(self.raw, sensor_type.into(), enabled)
         };
 
         if !result {
