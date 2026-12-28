@@ -62,7 +62,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
         .ok();
 
     // Will get a pointer to the data
-    if let Ok(pointer) = properties.get("pointer", ptr::null_mut() as *mut TestData) {
+    if let Ok(pointer) = properties.get("pointer", ptr::null_mut::<TestData>()) {
         unsafe {
             println!("Pointer: {:?}", *pointer);
         }
@@ -72,7 +72,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Will get a pointer to the data, then claim ownership of it and clear it from the properties object
     // You must clear a pointer property if you claim it
-    if let Ok(pointer) = properties.get("pointer", ptr::null_mut() as *mut TestData) {
+    if let Ok(pointer) = properties.get("pointer", ptr::null_mut::<TestData>()) {
         unsafe {
             properties.clear("pointer").ok();
             let value = Box::from_raw(pointer);
@@ -83,7 +83,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // The previous get cleared the property, so this will safely fail
-    if let Ok(pointer) = properties.get("pointer", ptr::null_mut() as *mut TestData) {
+    if let Ok(pointer) = properties.get("pointer", ptr::null_mut::<TestData>()) {
         unsafe {
             println!("Pointer: {:?}", *pointer);
         }
@@ -94,7 +94,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Alternatively to setting a raw pointer, you can set a box which will be automatically cleaned up
     properties.set("autopointer", Box::new(test.clone())).ok();
     // Will get a pointer to the data
-    if let Ok(pointer) = properties.get("autopointer", ptr::null_mut() as *mut TestData) {
+    if let Ok(pointer) = properties.get("autopointer", ptr::null_mut::<TestData>()) {
         unsafe {
             println!("autopointer: {:?}", *pointer);
         }
@@ -104,7 +104,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The box will be reclaimed and dropped at this point
     properties.clear("autopointer").ok();
     // This will fail
-    if let Ok(pointer) = properties.get("autopointer", ptr::null_mut() as *mut TestData) {
+    if let Ok(pointer) = properties.get("autopointer", ptr::null_mut::<TestData>()) {
         unsafe {
             println!("autopointer: {:?}", *pointer);
         }

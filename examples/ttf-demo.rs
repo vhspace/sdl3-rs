@@ -121,7 +121,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("Usage: ./demo font.[ttf|ttc|fon] [font.[ttf|ttc|fon]]")
     } else {
         let path: &Path = Path::new(&args[1]);
-        let path_fb = args.get(2).map(|s| Path::new(s));
+        let path_fb = args.get(2).map(Path::new);
         run(path, path_fb)?;
     }
 

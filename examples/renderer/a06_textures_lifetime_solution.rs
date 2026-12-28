@@ -27,7 +27,7 @@ impl AppState {
             .build()
             .map_err(|e| e.to_string())?;
 
-        let mut canvas = window.into_canvas();
+        let canvas = window.into_canvas();
 
         // let base_path = sdl3::filesystem::get_base_path().map_err(|e| format!("{:?}", e))?;
         // let bmp_path = format!("{:?}../../assets/thumbnail.png", base_path);
