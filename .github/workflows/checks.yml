@@ -142,6 +142,10 @@ jobs:
           - name: image (build-from-source-static)
             build_mode: build-from-source-static
             features: "image"
+          # some examples need both
+          - name: image and ttf (build-from-source)
+            build_mode: build-from-source
+            features: "image ttf"
           - name: mixer (build-from-source)
             build_mode: build-from-source
             features: "mixer"
