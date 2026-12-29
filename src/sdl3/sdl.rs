@@ -1,11 +1,12 @@
 use libc::c_char;
-use std::cell::Cell;
 use std::error;
 use std::ffi::{CStr, CString, NulError};
 use std::fmt;
 use std::marker::PhantomData;
 use std::mem;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::Mutex;
+use std::thread::ThreadId;
 use sys::init::{
     SDL_INIT_AUDIO, SDL_INIT_CAMERA, SDL_INIT_EVENTS, SDL_INIT_GAMEPAD, SDL_INIT_HAPTIC,
     SDL_INIT_JOYSTICK, SDL_INIT_SENSOR, SDL_INIT_VIDEO,
@@ -34,17 +35,11 @@ impl Error {
     }
 }
 
-/// True if the main thread has been declared. The main thread is declared when
-/// SDL is first initialized.
-static IS_MAIN_THREAD_DECLARED: AtomicBool = AtomicBool::new(false);
+/// The thread using SDL. Set when SDL is first initialized, and cleared when it quits.
+static MAIN_THREAD: Mutex<Option<ThreadId>> = Mutex::new(None);
 
 /// Number of active `SdlDrop` objects keeping SDL alive.
 static SDL_COUNT: AtomicU32 = AtomicU32::new(0);
-
-thread_local! {
-    /// True if the current thread is the main thread.
-    static IS_MAIN_THREAD: Cell<bool> = const { Cell::new(false) };
-}
 
 /// The SDL context type. Initialize with `sdl3::init()`.
 ///
@@ -68,22 +63,15 @@ impl Sdl {
     #[doc(alias = "SDL_Init")]
     fn new() -> Result<Sdl, Error> {
         // Check if we can safely initialize SDL on this thread.
-        let was_main_thread_declared = IS_MAIN_THREAD_DECLARED.swap(true, Ordering::SeqCst);
-
-        IS_MAIN_THREAD.with(|is_main_thread| {
-            if was_main_thread_declared {
-                if !is_main_thread.get() {
-                    // Since 'cargo test' runs its tests in a separate thread, we must disable
-                    // this safety check during testing.
-                    if !(cfg!(test) || cfg!(feature = "test-mode")) {
-                        return Err(Error("Cannot initialize `Sdl` from a thread other than the main thread.  For testing, you can disable this check with the feature 'test-mode'.".to_owned()));
-                    }
+        let current = std::thread::current().id();
+        let mut main_thread = MAIN_THREAD.lock().unwrap();
+        // Since 'cargo test' runs its tests in a separate thread, we must disable
+        // this safety check during testing.
+        if *main_thread.get_or_insert(current) != current
+            && !(cfg!(test) || cfg!(feature = "test-mode"))
+        {
+            return Err(Error("Cannot initialize `Sdl` from a thread other than the main thread.  For testing, you can disable this check with the feature 'test-mode'.".to_owned()));
         }
-            } else {
-                is_main_thread.set(true);
-            }
-            Ok(())
-        })?;
 
         // Initialize SDL.
         if SDL_COUNT.fetch_add(1, Ordering::Relaxed) == 0 {
@@ -95,6 +83,7 @@ impl Sdl {
 
             if !result {
                 SDL_COUNT.store(0, Ordering::Relaxed);
+                *main_thread = None;
                 return Err(get_error());
             }
         }
@@ -216,7 +205,7 @@ impl Drop for SdlDrop {
             unsafe {
                 sys::init::SDL_Quit();
             }
-            IS_MAIN_THREAD_DECLARED.store(false, Ordering::SeqCst);
+            *MAIN_THREAD.lock().unwrap() = None;
         }
     }
 }
