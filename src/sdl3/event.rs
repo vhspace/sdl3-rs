@@ -236,7 +236,7 @@ impl crate::EventSubsystem {
     ///     assert_eq!(e2.a, 42);
     /// }
     /// ```
-    pub fn push_custom_event<T: ::std::any::Any>(&self, event: T) -> Result<(), Error> {
+    pub fn push_custom_event<T: ::std::any::Any + Send>(&self, event: T) -> Result<(), Error> {
         self.event_sender().push_custom_event(event)
     }
 
@@ -350,6 +350,7 @@ pub enum EventType {
     GamepadTouchpadDown = sys::events::SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN.0,
     GamepadTouchpadMotion = sys::events::SDL_EVENT_GAMEPAD_TOUCHPAD_MOTION.0,
     GamepadTouchpadUp = sys::events::SDL_EVENT_GAMEPAD_TOUCHPAD_UP.0,
+    /// Needs the `hidapi` feature.
     #[cfg(feature = "hidapi")]
     GamepadSensorUpdated = sys::events::SDL_EVENT_GAMEPAD_SENSOR_UPDATE.0,
 
@@ -932,7 +933,9 @@ pub enum Event {
         pressure: f32,
     },
 
-    /// Triggered when the gyroscope or accelerometer is updated
+    /// Triggered when the gyroscope or accelerometer is updated.
+    ///
+    /// Needs the `hidapi` feature.
     #[cfg(feature = "hidapi")]
     GamepadSensorUpdated {
         timestamp: u64,
@@ -3382,7 +3385,7 @@ impl Iterator for EventWaitIterator<'_> {
 
 /// An iterator that waits for events until a deadline is reached.
 ///
-/// Created by [`EventPump::wait_timeout_iter`].
+/// Created by [`EventPump::wait_timeout_iter`](crate::EventPump::wait_timeout_iter).
 ///
 /// The iterator yields events until the current time exceeds the deadline.
 /// The timeout is applied to the total iteration time, not per-event,
@@ -3439,8 +3442,7 @@ impl EventSender {
     /// Push a custom event
     ///
     /// If the event type ``T`` was not registered using
-    /// [EventSubsystem::register_custom_event]
-    /// (../struct.EventSubsystem.html#method.register_custom_event),
+    /// [EventSubsystem::register_custom_event](crate::EventSubsystem::register_custom_event),
     /// this method will panic.
     ///
     /// # Example: pushing and receiving a custom event
@@ -3465,7 +3467,14 @@ impl EventSender {
     ///     assert_eq!(e2.a, 42);
     /// }
     /// ```
-    pub fn push_custom_event<T: ::std::any::Any>(&self, event: T) -> Result<(), Error> {
+    ///
+    /// The value can be taken on another thread, so it has to be [`Send`]:
+    /// ```compile_fail,E0277
+    /// # let sdl = sdl3::init().unwrap();
+    /// # let ev = sdl.event().unwrap();
+    /// ev.event_sender().push_custom_event(std::rc::Rc::new(42));
+    /// ```
+    pub fn push_custom_event<T: ::std::any::Any + Send>(&self, event: T) -> Result<(), Error> {
         use std::any::TypeId;
         let mut cet = CUSTOM_EVENT_TYPES.lock().unwrap();
         let type_id = TypeId::of::<Box<T>>();
@@ -3507,14 +3516,15 @@ impl EventSender {
     }
 }
 
-/// A callback trait for [`EventSubsystem::add_event_watch`].
+/// A callback trait for [`EventSubsystem::add_event_watch`](crate::EventSubsystem::add_event_watch).
 pub trait EventWatchCallback: Send + 'static {
     fn callback(&mut self, event: Event);
 }
 
 /// An handler for the event watch callback.
 /// One must bind this struct in a variable as long as you want to keep the callback active.
-/// For further information, see [`EventSubsystem::add_event_watch`].
+/// For further information, see
+/// [`EventSubsystem::add_event_watch`](crate::EventSubsystem::add_event_watch).
 pub struct EventWatch<CB: EventWatchCallback> {
     activated: bool,
     callback: Box<CB>,

@@ -105,7 +105,10 @@ build-from-source-static = [
     # is fixed upstream, use `build-from-source` + `net` (dynamic linking),
     # which our build.rs patches around via DEP_SDL3_NET_OUT_DIR.
 ]
-build-from-source-unix-console = ["sdl3-sys/sdl-unix-console-build"]
+build-from-source-unix-console = [
+    "build-from-source",
+    "sdl3-sys/sdl-unix-console-build",
+]
 ash = ["sdl3-sys/use-ash-v0-38"]
 default = []
 unsafe_textures = []
@@ -113,7 +116,7 @@ mixer = ["dep:sdl3-mixer-sys"]
 image = ["dep:sdl3-image-sys"]
 ttf = ["dep:sdl3-ttf-sys"]
 net = ["dep:sdl3-net-sys"]
-# Use hidapi support in SDL. Only 2.0.12 and after
+# the sensor module, the gamepad sensor methods and the gamepad sensor event
 hidapi = []
 # test_mode allows SDL to be initialised from a thread that is not the main thread
 test-mode = []
@@ -125,8 +128,8 @@ debug-impls = ["sdl3-sys/debug-impls"]
 
 
 [package.metadata.docs.rs]
-#features = ["default", "mixer", "image", "ttf"]
-features = ["default", "raw-window-handle"]
+# No linking feature: the sys crates don't build or link SDL on docs.rs.
+features = ["hidapi", "image", "main", "mixer", "net", "raw-window-handle", "ttf"]
 
 [[example]]
 name = "animation"

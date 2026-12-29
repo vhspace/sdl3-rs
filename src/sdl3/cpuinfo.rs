@@ -1,3 +1,5 @@
+//! CPU feature detection and system memory.
+
 use crate::sys;
 
 pub const CACHELINESIZE: u8 = 128;

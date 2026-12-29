@@ -1,3 +1,5 @@
+//! Ticks, delays, the performance counter and timer callbacks.
+
 use crate::sys;
 use libc::c_void;
 use std::collections::BTreeMap;

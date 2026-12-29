@@ -1,3 +1,5 @@
+//! The pen axis type. Pen input itself arrives as [`Event`](crate::event::Event) variants.
+
 #[non_exhaustive]
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(i32)]
