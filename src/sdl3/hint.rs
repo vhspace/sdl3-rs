@@ -4,6 +4,7 @@ use std::ffi::{CStr, CString};
 
 pub mod names;
 
+#[non_exhaustive]
 pub enum Hint {
     Default,
     Normal,

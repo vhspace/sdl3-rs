@@ -135,6 +135,7 @@ impl From<[sys::messagebox::SDL_MessageBoxColor; 5]> for MessageBoxColorScheme {
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum ShowMessageError {
     InvalidTitle(NulError),
     InvalidMessage(NulError),

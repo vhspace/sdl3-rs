@@ -184,6 +184,7 @@ impl fmt::Debug for PowerInfo {
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum PowerLevel {
     Unknown = SDL_PowerState::UNKNOWN.0,
     Error = SDL_PowerState::ERROR.0,
@@ -675,6 +676,7 @@ impl HatState {
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum ConnectionState {
     Invalid = sys::joystick::SDL_JoystickConnectionState::INVALID.0,
     Unknown = sys::joystick::SDL_JoystickConnectionState::UNKNOWN.0,
@@ -704,6 +706,7 @@ impl ConnectionState {
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum JoystickType {
     Unknown = sys::joystick::SDL_JoystickType::UNKNOWN.0,
     Gamepad = sys::joystick::SDL_JoystickType::GAMEPAD.0,

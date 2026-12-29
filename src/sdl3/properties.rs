@@ -14,6 +14,7 @@ use crate::sys;
 use crate::Error;
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum PropertiesError {
     ArgumentError(NulError),
     StringError(Utf8Error),

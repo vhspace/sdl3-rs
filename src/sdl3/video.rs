@@ -95,6 +95,7 @@ impl WindowSurfaceRef<'_> {
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[non_exhaustive]
 pub enum GLProfile {
     /// OpenGL core profile - deprecated functions are disabled
     Core,
@@ -538,6 +539,7 @@ impl From<WindowFlags> for SDL_WindowFlags {
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[non_exhaustive]
 pub enum FullscreenType {
     Off = 0,
     True = 0x00_00_00_01,
@@ -739,6 +741,7 @@ impl Orientation {
 /// Represents a setting for a window flash operation.
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum FlashOperation {
     /// Cancel any window flash state
     Cancel = sys::video::SDL_FlashOperation::CANCEL.0,
@@ -819,6 +822,7 @@ impl HitTestResult {
 /// Window progress state
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum ProgressState {
     Invalid = sys::video::SDL_PROGRESS_STATE_INVALID.0,
     None = sys::video::SDL_PROGRESS_STATE_NONE.0,
@@ -882,6 +886,7 @@ impl From<WindowContext> for Window {
 impl_raw_accessors!((GLContext, sys::video::SDL_GLContext));
 
 /// System theme.
+#[non_exhaustive]
 pub enum SystemTheme {
     /// Unknown system theme.
     Unknown,
@@ -1410,6 +1415,7 @@ impl VideoSubsystem {
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum WindowBuildError {
     HeightOverflows(u32),
     WidthOverflows(u32),
