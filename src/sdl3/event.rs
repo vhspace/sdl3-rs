@@ -236,7 +236,7 @@ impl crate::EventSubsystem {
     ///     assert_eq!(e2.a, 42);
     /// }
     /// ```
-    pub fn push_custom_event<T: ::std::any::Any>(&self, event: T) -> Result<(), Error> {
+    pub fn push_custom_event<T: ::std::any::Any + Send>(&self, event: T) -> Result<(), Error> {
         self.event_sender().push_custom_event(event)
     }
 
@@ -3442,8 +3442,7 @@ impl EventSender {
     /// Push a custom event
     ///
     /// If the event type ``T`` was not registered using
-    /// [EventSubsystem::register_custom_event]
-    /// (../struct.EventSubsystem.html#method.register_custom_event),
+    /// [EventSubsystem::register_custom_event](crate::EventSubsystem::register_custom_event),
     /// this method will panic.
     ///
     /// # Example: pushing and receiving a custom event
@@ -3468,7 +3467,14 @@ impl EventSender {
     ///     assert_eq!(e2.a, 42);
     /// }
     /// ```
-    pub fn push_custom_event<T: ::std::any::Any>(&self, event: T) -> Result<(), Error> {
+    ///
+    /// The value can be taken on another thread, so it has to be [`Send`]:
+    /// ```compile_fail,E0277
+    /// # let sdl = sdl3::init().unwrap();
+    /// # let ev = sdl.event().unwrap();
+    /// ev.event_sender().push_custom_event(std::rc::Rc::new(42));
+    /// ```
+    pub fn push_custom_event<T: ::std::any::Any + Send>(&self, event: T) -> Result<(), Error> {
         use std::any::TypeId;
         let mut cet = CUSTOM_EVENT_TYPES.lock().unwrap();
         let type_id = TypeId::of::<Box<T>>();
