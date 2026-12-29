@@ -8,9 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### <!-- 1 -->Changed
+- Test the minimum Rust version and catch undeclared breaking changes ([#584](https://github.com/vhspace/sdl3-rs/pull/584))
+- Fail on clippy warnings ([#582](https://github.com/vhspace/sdl3-rs/pull/582))
 - Remove the non-functional gfx module ([#578](https://github.com/vhspace/sdl3-rs/pull/578))
 
 ### <!-- 2 -->Fixed
+- Don't free custom event payloads twice ([#585](https://github.com/vhspace/sdl3-rs/pull/585))
+- Restore the previous target with unsafe_textures ([#587](https://github.com/vhspace/sdl3-rs/pull/587))
+- Pass raw device to GDK calls, check window before creating Metal view ([#583](https://github.com/vhspace/sdl3-rs/pull/583))
+- Get the resource-manager example building again ([#581](https://github.com/vhspace/sdl3-rs/pull/581))
 - Use checked conversions for gamepad enums ([#580](https://github.com/vhspace/sdl3-rs/pull/580))
 - Keep closure alive while its callback runs ([#579](https://github.com/vhspace/sdl3-rs/pull/579))
 - Don't panic on unknown gamepad inputs or invalid UTF-8 ([#577](https://github.com/vhspace/sdl3-rs/pull/577))
