@@ -3439,8 +3439,7 @@ impl EventSender {
     /// Push a custom event
     ///
     /// If the event type ``T`` was not registered using
-    /// [EventSubsystem::register_custom_event]
-    /// (../struct.EventSubsystem.html#method.register_custom_event),
+    /// [EventSubsystem::register_custom_event](crate::EventSubsystem::register_custom_event),
     /// this method will panic.
     ///
     /// # Example: pushing and receiving a custom event
