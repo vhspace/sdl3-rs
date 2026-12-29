@@ -541,20 +541,26 @@ impl From<WindowFlags> for SDL_WindowFlags {
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 pub enum FullscreenType {
-    Off = 0,
-    True = 0x00_00_00_01,
-    Desktop = 0x00_00_10_01,
+    Off,
+    Borderless,
+    Exclusive,
+}
+
+#[allow(non_upper_case_globals)]
+impl FullscreenType {
+    #[deprecated(note = "use `FullscreenType::Exclusive`")]
+    pub const True: FullscreenType = Self::Exclusive;
+    #[deprecated(note = "use `FullscreenType::Borderless`")]
+    pub const Desktop: FullscreenType = Self::Borderless;
 }
 
 impl FullscreenType {
+    #[deprecated(note = "use `Window::fullscreen_state()`")]
     pub fn from_window_flags(window_flags: WindowFlags) -> FullscreenType {
-        let bits = window_flags.bits();
-        if bits & FullscreenType::Desktop as u64 == FullscreenType::Desktop as u64 {
-            FullscreenType::Desktop
-        } else if bits & FullscreenType::True as u64 == FullscreenType::True as u64 {
-            FullscreenType::True
+        if window_flags.contains(WindowFlags::FULLSCREEN) {
+            Self::Exclusive
         } else {
-            FullscreenType::Off
+            Self::Off
         }
     }
 }
@@ -2402,7 +2408,14 @@ impl Window {
     }
 
     pub fn fullscreen_state(&self) -> FullscreenType {
-        FullscreenType::from_window_flags(WindowFlags::from(self.window_flags()))
+        let flags = WindowFlags::from(self.window_flags());
+        if !flags.contains(WindowFlags::FULLSCREEN) {
+            FullscreenType::Off
+        } else if self.display_mode().is_some() {
+            FullscreenType::Exclusive
+        } else {
+            FullscreenType::Borderless
+        }
     }
 
     #[doc(alias = "SDL_SetWindowFullscreen")]
