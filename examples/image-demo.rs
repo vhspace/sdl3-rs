@@ -40,7 +40,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().collect();
 
     if args.len() < 2 {
-        println!("Usage: cargo run /path/to/image.(png|jpg)")
+        println!(
+            "Usage: cargo run --example image-demo --features build-from-source,image -- \
+             /path/to/image.(png|jpg)"
+        )
     } else {
         run(Path::new(&args[1]))?;
     }

@@ -193,3 +193,8 @@ pub mod guid;
 #[cfg(feature = "raw-window-handle")]
 pub mod raw_window_handle;
 mod util;
+
+// Makes `cargo test` compile the Rust code blocks in the README.
+#[cfg(doctest)]
+#[doc = include_str!("../../README.md")]
+struct ReadmeDoctests;
