@@ -60,7 +60,7 @@ impl AppState {
         // Update the texture
         self.texture
             .with_lock(None, |buffer: &mut [u8], pitch: usize| {
-                let bytes_per_pixel = 4;
+                let bytes_per_pixel = 3;
 
                 // Clear the texture (black background)
                 for pixel in buffer.iter_mut() {
@@ -78,7 +78,6 @@ impl AppState {
                         buffer[offset] = 0; // Red
                         buffer[offset + 1] = 255; // Green
                         buffer[offset + 2] = 0; // Blue
-                        buffer[offset + 3] = 255; // Alpha
                     }
                 }
             })

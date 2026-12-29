@@ -21,6 +21,13 @@ impl Eq for Guid {}
 
 impl Guid {
     /// Create a GUID from a string representation.
+    ///
+    /// ```
+    /// use sdl3::guid::Guid;
+    ///
+    /// let guid = Guid::from_string("030000005e0400008e02000014010000").unwrap();
+    /// assert_eq!(guid.string(), "030000005e0400008e02000014010000");
+    /// ```
     #[doc(alias = "SDL_StringToGUID")]
     pub fn from_string(guid: &str) -> Result<Guid, NulError> {
         let guid = CString::new(guid)?;

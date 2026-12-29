@@ -1,3 +1,5 @@
+//! Surfaces: pixel buffers in system memory, with blitting and BMP/PNG loading and saving.
+
 use std::marker::PhantomData;
 use std::mem;
 use std::ops::{Deref, DerefMut};
@@ -285,7 +287,7 @@ impl<'a> Surface<'a> {
         texture_creator.create_texture_from_surface(self)
     }
 
-    #[doc(alias = "SDL_LoadBMP_RW")]
+    #[doc(alias = "SDL_LoadBMP_IO")]
     pub fn load_bmp_rw(iostream: &mut IOStream) -> Result<Surface<'static>, Error> {
         let raw = unsafe { sys::surface::SDL_LoadBMP_IO(iostream.raw(), false) };
 
@@ -318,7 +320,7 @@ impl<'a> Surface<'a> {
     }
 
     /// Loads a surface from PNG or BMP [`IOStream`].
-    /// Other formats require enabling `image` feature and using [`ImageIOStream`] trait.
+    /// Other formats require enabling the `image` feature and using the `sdl3::image::ImageIOStream` trait.
     #[doc(alias = "SDL_LoadSurface_IO")]
     pub fn load_surface_io(iostream: &mut IOStream) -> Result<Surface<'static>, Error> {
         let raw = unsafe { sys::surface::SDL_LoadSurface_IO(iostream.raw(), false) };
@@ -331,7 +333,7 @@ impl<'a> Surface<'a> {
     }
 
     /// Loads a surface from PNG or BMP file path.
-    /// Other formats require enabling `image` feature and using [`LoadSurface`] trait.
+    /// Other formats require enabling the `image` feature and using the `sdl3::image::LoadSurface` trait.
     pub fn load_surface<P: AsRef<Path>>(path: P) -> Result<Surface<'static>, Error> {
         let mut file = IOStream::from_file(path, "rb")?;
         Surface::load_surface_io(&mut file)
@@ -472,7 +474,7 @@ impl SurfaceRef {
         SDL_MUSTLOCK(self.raw_ref())
     }
 
-    #[doc(alias = "SDL_SaveBMP_RW")]
+    #[doc(alias = "SDL_SaveBMP_IO")]
     pub fn save_bmp_rw(&self, iostream: &mut IOStream) -> Result<(), Error> {
         let ok = unsafe { sys::surface::SDL_SaveBMP_IO(self.raw(), iostream.raw(), false) };
         if ok {
@@ -714,9 +716,8 @@ impl SurfaceRef {
     }
 
     /// Copies the surface into a new one of a specified pixel format.
-    #[doc(alias = "SDL_ConvertSurfaceFormat")]
+    #[doc(alias = "SDL_ConvertSurface")]
     pub fn convert_format(&self, format: pixels::PixelFormat) -> Result<Surface<'static>, Error> {
-        // SDL_ConvertSurfaceFormat takes a flag as the last parameter, which should be 0 by the docs.
         let surface_ptr = unsafe { sys::surface::SDL_ConvertSurface(self.raw(), format.raw()) };
 
         if surface_ptr.is_null() {

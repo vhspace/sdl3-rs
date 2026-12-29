@@ -1,4 +1,4 @@
-//! Haptic Functions
+//! Force feedback (haptics). Only simple rumble is wrapped at the moment.
 
 use crate::sys;
 use sys::joystick::{SDL_CloseJoystick, SDL_OpenJoystick};
@@ -65,25 +65,25 @@ impl Haptic {
     }
 
     #[inline]
-    #[doc(alias = "SDL_HapticRumblePlay")]
     pub fn subsystem(&self) -> &HapticSubsystem {
         &self.subsystem
     }
 
     /// Run a simple rumble effect on the haptic device.
+    #[doc(alias = "SDL_PlayHapticRumble")]
     pub fn rumble_play(&mut self, strength: f32, duration: u32) {
         unsafe { sys::haptic::SDL_PlayHapticRumble(self.raw, strength, duration) };
     }
 
     /// Stop the simple rumble on the haptic device.
-    #[doc(alias = "SDL_HapticRumbleStop")]
+    #[doc(alias = "SDL_StopHapticRumble")]
     pub fn rumble_stop(&mut self) {
         unsafe { sys::haptic::SDL_StopHapticRumble(self.raw) };
     }
 }
 
 impl Drop for Haptic {
-    #[doc(alias = "SDL_HapticClose")]
+    #[doc(alias = "SDL_CloseHaptic")]
     fn drop(&mut self) {
         unsafe {
             sys::haptic::SDL_CloseHaptic(self.raw);

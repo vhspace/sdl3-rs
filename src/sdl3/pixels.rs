@@ -1,3 +1,5 @@
+//! Pixel formats, colors and palettes.
+
 use crate::get_error;
 use crate::gpu;
 use crate::sys;

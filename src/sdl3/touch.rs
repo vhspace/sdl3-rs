@@ -1,3 +1,5 @@
+//! Touch devices and fingers.
+
 use crate::sys;
 use std::ffi::c_void;
 use sys::stdinc::SDL_free;

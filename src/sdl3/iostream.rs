@@ -1,3 +1,7 @@
+//! SDL I/O streams.
+//!
+//! [`IOStream`] implements [`std::io::Read`], [`std::io::Write`] and [`std::io::Seek`].
+
 use crate::get_error;
 use crate::Error;
 use libc::c_void;

@@ -1,15 +1,13 @@
-//!
 //! Bindings for the `SDL3_net` extension library.
 //!
 //! SDL3_net is a thin cross-platform networking wrapper over BSD sockets /
 //! WinSock. It provides reliable stream sockets (TCP) and unreliable datagram
 //! sockets (UDP) along with asynchronous hostname resolution.
 //!
-//! Note that you need to build with the `net` feature for this module to be
-//! enabled:
+//! This module needs the `net` feature:
 //!
-//! ```bash
-//! $ cargo build --features "net"
+//! ```sh
+//! cargo add sdl3 --features net
 //! ```
 //!
 //! # Quick start
