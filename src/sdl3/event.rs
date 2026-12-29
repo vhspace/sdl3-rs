@@ -3885,9 +3885,7 @@ mod test {
         .unwrap();
 
         // Simulate SDL setting bits unknown to us, see PR #780
-        unsafe {
-            raw_event.key.r#mod = sys::keycode::SDL_Keymod(0xffff);
-        }
+        raw_event.key.r#mod = sys::keycode::SDL_Keymod(0xffff);
 
         if let Event::KeyDown { keymod, .. } = unsafe { Event::from_ll(raw_event) } {
             assert_eq!(keymod, Mod::all());
@@ -3930,9 +3928,7 @@ mod test {
         .unwrap();
 
         // Simulate SDL setting bits unknown to us, see PR #780
-        unsafe {
-            raw_event.key.r#mod = sys::keycode::SDL_Keymod(0xffff);
-        }
+        raw_event.key.r#mod = sys::keycode::SDL_Keymod(0xffff);
 
         if let Event::KeyUp { keymod, .. } = unsafe { Event::from_ll(raw_event) } {
             assert_eq!(keymod, Mod::all());

@@ -792,14 +792,13 @@ impl<T: RenderTarget> Canvas<T> {
         for<'r> F: FnMut(&'r mut Canvas<T>, &U),
         I: Iterator<Item = &'s (&'a mut Texture, U)>,
     {
-        for &(ref texture, ref user_context) in textures {
-            unsafe { self.set_raw_target(texture.raw) }
-                .map_err(|e| TargetRenderError::SdlError(e))?;
-            f(self, &user_context);
+        let target = unsafe { self.get_raw_target() };
+        for (texture, user_context) in textures {
+            unsafe { self.set_raw_target(texture.raw) }.map_err(TargetRenderError::SdlError)?;
+            f(self, user_context);
         }
         // reset the target to its source
-        unsafe { self.set_raw_target(ptr::null_mut()) }
-            .map_err(|e| TargetRenderError::SdlError(e))?;
+        unsafe { self.set_raw_target(target) }.map_err(TargetRenderError::SdlError)?;
         Ok(())
     }
 }
@@ -908,10 +907,10 @@ fn ll_create_texture(
     // be multiples-of-two. See issue #334 for details.
     unsafe {
         match pixel_format.raw() {
-            sys::pixels::SDL_PIXELFORMAT_YV12 | sys::pixels::SDL_PIXELFORMAT_IYUV => {
-                if w % 2 != 0 || h % 2 != 0 {
-                    return Err(WidthMustBeMultipleOfTwoForFormat(width, pixel_format));
-                }
+            sys::pixels::SDL_PIXELFORMAT_YV12 | sys::pixels::SDL_PIXELFORMAT_IYUV
+                if w % 2 != 0 || h % 2 != 0 =>
+            {
+                return Err(WidthMustBeMultipleOfTwoForFormat(width, pixel_format));
             }
             _ => (),
         };
@@ -2562,13 +2561,13 @@ impl InternalTexture {
                             return Err(XMustBeMultipleOfTwoForFormat(r.x(), format));
                         } else if r.y() % 2 != 0 {
                             return Err(YMustBeMultipleOfTwoForFormat(r.y(), format));
-                        } else if !r.width().is_multiple_of(2) {
+                        } else if r.width() % 2 != 0 {
                             return Err(WidthMustBeMultipleOfTwoForFormat(r.width(), format));
-                        } else if !r.height().is_multiple_of(2) {
+                        } else if r.height() % 2 != 0 {
                             return Err(HeightMustBeMultipleOfTwoForFormat(r.height(), format));
                         }
                     };
-                    if !pitch.is_multiple_of(2) {
+                    if pitch % 2 != 0 {
                         return Err(PitchMustBeMultipleOfTwoForFormat(pitch, format));
                     }
                 }
@@ -2625,9 +2624,9 @@ impl InternalTexture {
                 return Err(XMustBeMultipleOfTwoForFormat(r.x()));
             } else if r.y() % 2 != 0 {
                 return Err(YMustBeMultipleOfTwoForFormat(r.y()));
-            } else if !r.width().is_multiple_of(2) {
+            } else if r.width() % 2 != 0 {
                 return Err(WidthMustBeMultipleOfTwoForFormat(r.width()));
-            } else if !r.height().is_multiple_of(2) {
+            } else if r.height() % 2 != 0 {
                 return Err(HeightMustBeMultipleOfTwoForFormat(r.height()));
             }
         };

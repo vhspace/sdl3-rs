@@ -57,12 +57,12 @@ impl AppState {
         self.canvas.draw_rect(rects[0]).unwrap();
 
         // Draw several rectangles
-        for i in 0..3 {
+        for (i, rect) in rects.iter_mut().enumerate().take(3) {
             let size = (i + 1) as f32 * 50.0;
-            rects[i].w = size + (size * scale);
-            rects[i].h = size + (size * scale);
-            rects[i].x = (WINDOW_WIDTH as f32 - rects[i].w) / 2.0;
-            rects[i].y = (WINDOW_HEIGHT as f32 - rects[i].h) / 2.0;
+            rect.w = size + (size * scale);
+            rect.h = size + (size * scale);
+            rect.x = (WINDOW_WIDTH as f32 - rect.w) / 2.0;
+            rect.y = (WINDOW_HEIGHT as f32 - rect.h) / 2.0;
         }
         self.canvas.set_draw_color(Color::RGB(0, 255, 0));
         for rect in &rects[..3] {

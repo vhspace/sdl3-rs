@@ -28,7 +28,7 @@ impl AppState {
             .position_centered()
             .build()?;
 
-        let mut canvas = window.into_canvas();
+        let canvas = window.into_canvas();
         let texture_creator = canvas.texture_creator();
         let texture = texture_creator.create_texture(
             unsafe { PixelFormat::from_ll(SDL_PixelFormat::RGB24) },

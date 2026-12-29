@@ -114,7 +114,7 @@ impl Text {
     where
         T: Into<Color>,
     {
-        let color: Color = color.into().into();
+        let color: Color = color.into();
         let ok = unsafe { TTF_SetTextColor(self.raw, color.r, color.g, color.b, color.a) };
         if ok {
             Ok(())

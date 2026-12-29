@@ -870,6 +870,7 @@ pub struct Window {
 }
 
 impl From<WindowContext> for Window {
+    #[allow(clippy::arc_with_non_send_sync)] // `context()` exposes the `Arc`
     fn from(context: WindowContext) -> Window {
         Window {
             context: Arc::new(context),
@@ -1535,7 +1536,7 @@ impl WindowBuilder {
             #[allow(unused_mut)]
             let mut metal_view = 0 as sys::metal::SDL_MetalView;
             #[cfg(target_os = "macos")]
-            if self.create_metal_view {
+            if self.create_metal_view && !raw.is_null() {
                 {
                     metal_view = sys::metal::SDL_Metal_CreateView(raw);
                 }
@@ -1733,7 +1734,7 @@ impl PopupWindowBuilder {
             #[allow(unused_mut)]
             let mut metal_view = 0 as sys::metal::SDL_MetalView;
             #[cfg(target_os = "macos")]
-            if self.create_metal_view {
+            if self.create_metal_view && !raw.is_null() {
                 metal_view = sys::metal::SDL_Metal_CreateView(raw);
             }
 
