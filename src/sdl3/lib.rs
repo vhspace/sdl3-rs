@@ -59,7 +59,7 @@
 //! |----------------------------------|----------------------------------------------------------------|
 //! | `build-from-source`              | Fetch and build the library from source                        |
 //! | `build-from-source-static`       | Fetch and build the library from source and link it statically |
-//! | `build-from-source-unix-console` | Build SDL3 from source but skip the X11/Wayland dependencies for console targets |
+//! | `build-from-source-unix-console` | Same as `build-from-source`, but lets SDL3 build without X11 or Wayland on Unix. No difference on other platforms |
 //! | `use-pkg-config`                 | Use `pkg-config` to find the library                           |
 //! | `use-vcpkg`                      | Use `vcpkg` to find the library                                |
 //! | `static-link`                    | Link the library statically                                    |
