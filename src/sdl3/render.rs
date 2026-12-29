@@ -792,12 +792,13 @@ impl<T: RenderTarget> Canvas<T> {
         for<'r> F: FnMut(&'r mut Canvas<T>, &U),
         I: Iterator<Item = &'s (&'a mut Texture, U)>,
     {
+        let target = unsafe { self.get_raw_target() };
         for (texture, user_context) in textures {
             unsafe { self.set_raw_target(texture.raw) }.map_err(TargetRenderError::SdlError)?;
             f(self, user_context);
         }
         // reset the target to its source
-        unsafe { self.set_raw_target(ptr::null_mut()) }.map_err(TargetRenderError::SdlError)?;
+        unsafe { self.set_raw_target(target) }.map_err(TargetRenderError::SdlError)?;
         Ok(())
     }
 }
