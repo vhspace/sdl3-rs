@@ -105,7 +105,10 @@ build-from-source-static = [
     # is fixed upstream, use `build-from-source` + `net` (dynamic linking),
     # which our build.rs patches around via DEP_SDL3_NET_OUT_DIR.
 ]
-build-from-source-unix-console = ["sdl3-sys/sdl-unix-console-build"]
+build-from-source-unix-console = [
+    "build-from-source",
+    "sdl3-sys/sdl-unix-console-build",
+]
 ash = ["sdl3-sys/use-ash-v0-38"]
 default = []
 unsafe_textures = []
