@@ -580,13 +580,7 @@ impl DisplayEvent {
     }
 
     pub fn is_same_kind_as(&self, other: &DisplayEvent) -> bool {
-        matches!(
-            (self, other),
-            (Self::None, Self::None)
-                | (Self::Orientation(_), Self::Orientation(_))
-                | (Self::Added, Self::Added)
-                | (Self::Removed, Self::Removed)
-        )
+        mem::discriminant(self) == mem::discriminant(other)
     }
 }
 
@@ -674,29 +668,7 @@ impl WindowEvent {
     }
 
     pub fn is_same_kind_as(&self, other: &WindowEvent) -> bool {
-        matches!(
-            (self, other),
-            (Self::None, Self::None)
-                | (Self::Shown, Self::Shown)
-                | (Self::Hidden, Self::Hidden)
-                | (Self::Exposed, Self::Exposed)
-                | (Self::Moved(_, _), Self::Moved(_, _))
-                | (Self::Resized(_, _), Self::Resized(_, _))
-                | (Self::PixelSizeChanged(_, _), Self::PixelSizeChanged(_, _))
-                | (Self::Minimized, Self::Minimized)
-                | (Self::Maximized, Self::Maximized)
-                | (Self::Restored, Self::Restored)
-                | (Self::MouseEnter, Self::MouseEnter)
-                | (Self::MouseLeave, Self::MouseLeave)
-                | (Self::FocusGained, Self::FocusGained)
-                | (Self::FocusLost, Self::FocusLost)
-                | (Self::CloseRequested, Self::CloseRequested)
-                | (Self::HitTest(_, _), Self::HitTest(_, _))
-                | (Self::ICCProfChanged, Self::ICCProfChanged)
-                | (Self::DisplayChanged(_), Self::DisplayChanged(_))
-                | (Self::EnterFullscreen, Self::EnterFullscreen)
-                | (Self::LeaveFullscreen, Self::LeaveFullscreen)
-        )
+        mem::discriminant(self) == mem::discriminant(other)
     }
 }
 
@@ -2664,63 +2636,7 @@ impl Event {
     /// assert!(ev1.is_same_kind_as(&ev2)); // But they are of the same kind!
     /// ```
     pub fn is_same_kind_as(&self, other: &Event) -> bool {
-        match (self, other) {
-            (Self::Quit { .. }, Self::Quit { .. })
-            | (Self::AppTerminating { .. }, Self::AppTerminating { .. })
-            | (Self::AppLowMemory { .. }, Self::AppLowMemory { .. })
-            | (Self::AppWillEnterBackground { .. }, Self::AppWillEnterBackground { .. })
-            | (Self::AppDidEnterBackground { .. }, Self::AppDidEnterBackground { .. })
-            | (Self::AppWillEnterForeground { .. }, Self::AppWillEnterForeground { .. })
-            | (Self::AppDidEnterForeground { .. }, Self::AppDidEnterForeground { .. })
-            | (Self::Display { .. }, Self::Display { .. })
-            | (Self::Window { .. }, Self::Window { .. })
-            | (Self::KeyDown { .. }, Self::KeyDown { .. })
-            | (Self::KeyUp { .. }, Self::KeyUp { .. })
-            | (Self::TextEditing { .. }, Self::TextEditing { .. })
-            | (Self::TextInput { .. }, Self::TextInput { .. })
-            | (Self::MouseMotion { .. }, Self::MouseMotion { .. })
-            | (Self::MouseButtonDown { .. }, Self::MouseButtonDown { .. })
-            | (Self::MouseButtonUp { .. }, Self::MouseButtonUp { .. })
-            | (Self::MouseWheel { .. }, Self::MouseWheel { .. })
-            | (Self::JoyAxisMotion { .. }, Self::JoyAxisMotion { .. })
-            | (Self::JoyHatMotion { .. }, Self::JoyHatMotion { .. })
-            | (Self::JoyButtonDown { .. }, Self::JoyButtonDown { .. })
-            | (Self::JoyButtonUp { .. }, Self::JoyButtonUp { .. })
-            | (Self::JoyDeviceAdded { .. }, Self::JoyDeviceAdded { .. })
-            | (Self::JoyDeviceRemoved { .. }, Self::JoyDeviceRemoved { .. })
-            | (Self::GamepadAxisMotion { .. }, Self::GamepadAxisMotion { .. })
-            | (Self::GamepadButtonDown { .. }, Self::GamepadButtonDown { .. })
-            | (Self::GamepadButtonUp { .. }, Self::GamepadButtonUp { .. })
-            | (Self::GamepadAdded { .. }, Self::GamepadAdded { .. })
-            | (Self::GamepadRemoved { .. }, Self::GamepadRemoved { .. })
-            | (Self::GamepadRemapped { .. }, Self::GamepadRemapped { .. })
-            | (Self::GamepadTouchpadDown { .. }, Self::GamepadTouchpadDown { .. })
-            | (Self::GamepadTouchpadMotion { .. }, Self::GamepadTouchpadMotion { .. })
-            | (Self::GamepadTouchpadUp { .. }, Self::GamepadTouchpadUp { .. })
-            | (Self::FingerDown { .. }, Self::FingerDown { .. })
-            | (Self::FingerUp { .. }, Self::FingerUp { .. })
-            | (Self::FingerMotion { .. }, Self::FingerMotion { .. })
-            | (Self::FingerCanceled { .. }, Self::FingerCanceled { .. })
-            | (Self::PinchBegin { .. }, Self::PinchBegin { .. })
-            | (Self::PinchUpdate { .. }, Self::PinchUpdate { .. })
-            | (Self::PinchEnd { .. }, Self::PinchEnd { .. })
-            | (Self::ClipboardUpdate { .. }, Self::ClipboardUpdate { .. })
-            | (Self::DropFile { .. }, Self::DropFile { .. })
-            | (Self::DropText { .. }, Self::DropText { .. })
-            | (Self::DropBegin { .. }, Self::DropBegin { .. })
-            | (Self::DropComplete { .. }, Self::DropComplete { .. })
-            | (Self::DropPosition { .. }, Self::DropPosition { .. })
-            | (Self::AudioDeviceAdded { .. }, Self::AudioDeviceAdded { .. })
-            | (Self::AudioDeviceRemoved { .. }, Self::AudioDeviceRemoved { .. })
-            | (Self::RenderTargetsReset { .. }, Self::RenderTargetsReset { .. })
-            | (Self::RenderDeviceReset { .. }, Self::RenderDeviceReset { .. })
-            | (Self::RenderDeviceLost { .. }, Self::RenderDeviceLost { .. })
-            | (Self::User { .. }, Self::User { .. })
-            | (Self::Unknown { .. }, Self::Unknown { .. }) => true,
-            #[cfg(feature = "hidapi")]
-            (Self::GamepadSensorUpdated { .. }, Self::GamepadSensorUpdated { .. }) => true,
-            _ => false,
-        }
+        mem::discriminant(self) == mem::discriminant(other)
     }
 
     /// Returns the `timestamp` field of the event.
@@ -4412,6 +4328,32 @@ mod test {
             }
         );
         assert_eq!(event.get_window_id(), Some(1));
+    }
+
+    #[test]
+    fn test_is_same_kind_as() {
+        let pen = |which| Event::PenProximityIn {
+            timestamp: 0,
+            which,
+            window: 0,
+            pen_state: PenInputFlags::empty(),
+            device_type: PenDeviceType::Unknown,
+        };
+        assert!(pen(1).is_same_kind_as(&pen(2)));
+        assert!(!pen(1).is_same_kind_as(&Event::PenProximityOut {
+            timestamp: 0,
+            which: 1,
+            window: 0,
+            pen_state: PenInputFlags::empty(),
+            device_type: PenDeviceType::Unknown,
+        }));
+
+        assert!(WindowEvent::Occluded.is_same_kind_as(&WindowEvent::Occluded));
+        assert!(WindowEvent::Moved(1, 2).is_same_kind_as(&WindowEvent::Moved(3, 4)));
+        assert!(!WindowEvent::Moved(1, 2).is_same_kind_as(&WindowEvent::Resized(1, 2)));
+
+        assert!(DisplayEvent::Moved.is_same_kind_as(&DisplayEvent::Moved));
+        assert!(!DisplayEvent::Moved.is_same_kind_as(&DisplayEvent::Added));
     }
 
     #[test]
