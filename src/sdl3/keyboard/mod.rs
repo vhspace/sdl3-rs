@@ -1,3 +1,5 @@
+//! Keyboard state, keycodes, scancodes and text input.
+
 use crate::get_error;
 use crate::rect::Rect;
 use crate::video::Window;

@@ -1,23 +1,9 @@
+//! Bindings for the `SDL3_ttf` extension library: fonts and text rendering.
 //!
-//! Bindings for the `SDL3_ttf` extension library.
+//! This module needs the `ttf` feature:
 //!
-//!
-//! Note that you need to build with the
-//! feature `ttf` for this module to be enabled,
-//! like so:
-//!
-//! ```bash
-//! $ cargo build --features "ttf"
-//! ```
-//!
-//! If you want to use this with from inside your own
-//! crate, you will need to add this in your Cargo.toml
-//!
-//! ```toml
-//! [dependencies.sdl3]
-//! version = ...
-//! default-features = false
-//! features = ["ttf"]
+//! ```sh
+//! cargo add sdl3 --features ttf
 //! ```
 
 mod context;

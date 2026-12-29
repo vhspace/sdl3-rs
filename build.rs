@@ -130,6 +130,7 @@ fn generate_property_definition(
 }
 
 fn append_doc_comment(buf: &mut String, doc: &str) {
+    let doc = rewrite_doc_links(doc);
     for line in doc.trim_end().lines() {
         if line.is_empty() {
             buf.push_str("///\n");
@@ -139,6 +140,47 @@ fn append_doc_comment(buf: &mut String, doc: &str) {
             buf.push('\n');
         }
     }
+}
+
+/// The docs come from sdl3-sys, where a link like [`SDL_Init()`] resolves to
+/// an item in the same crate. Here it would be a broken link, so point hints
+/// and properties at the constants generated above and turn every other SDL
+/// name into plain code.
+fn rewrite_doc_links(doc: &str) -> String {
+    let mut out = String::with_capacity(doc.len());
+    let mut rest = doc;
+    while let Some(start) = rest.find("[`") {
+        out.push_str(&rest[..start]);
+        rest = &rest[start..];
+        let Some(len) = rest[2..].find("`]") else {
+            break;
+        };
+        let text = &rest[2..2 + len];
+        let link = &rest[..len + 4];
+        let after = &rest[len + 4..];
+        let name = text.strip_suffix("()").unwrap_or(text);
+        // Leave alone anything that isn't a bare SDL name, or that already has a target.
+        let is_sdl_name = name.starts_with("SDL_")
+            && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+        if !is_sdl_name || after.starts_with('(') || after.starts_with('[') {
+            out.push_str(link);
+        } else if let Some(hint) = metadata::HINTS.iter().find(|hint| hint.name == name) {
+            out.push_str(&format!(
+                "[`{text}`](crate::hint::names::{})",
+                hint.short_name
+            ));
+        } else if let Some(property) = metadata::PROPERTIES.iter().find(|p| p.name == name) {
+            out.push_str(&format!(
+                "[`{text}`](crate::properties::names::{})",
+                property.short_name
+            ));
+        } else {
+            out.push_str(&format!("`{text}`"));
+        }
+        rest = after;
+    }
+    out.push_str(rest);
+    out
 }
 
 fn version_tuple(version: i32) -> (i32, i32, i32) {

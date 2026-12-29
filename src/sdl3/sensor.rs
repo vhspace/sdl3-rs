@@ -1,21 +1,25 @@
-/// Access to gyroscope and accelerometer on the controller.
-///
-/// Compatible controllers including Playstation, Switch and Steam controllers include a gyroscope
-/// and accelerometer to get the movement in space of the device.
-///
-/// Units used by SDL:
-/// - Accelerometer is in m/s²
-/// - Gyroscope is in radian per second
-///
-/// Axis when holding the controller:
-/// - -x ... +x is left ... right
-/// - -y ... +y is down ... up
-/// - -z ... +z is forward ... backward
-///
-/// Rotations uses the standard anti-clockwise direction around the corresponding axis from above:
-/// - -x ... +x is pitch towards up
-/// - -y ... +y is yaw from right to left
-/// - -z ... +z is roll from right to left
+//! Accelerometers and gyroscopes that SDL exposes as devices of their own.
+//!
+//! The sensors built into a gamepad, as in PlayStation, Switch and Steam controllers, are read
+//! through [`Gamepad`](crate::gamepad::Gamepad) instead (`sensor_set_enabled`,
+//! `sensor_get_data`). Both use [`SensorType`] and the conventions below.
+//!
+//! Units used by SDL:
+//! - Accelerometer is in m/s²
+//! - Gyroscope is in radian per second
+//!
+//! Axis when holding the device:
+//! - -x ... +x is left ... right
+//! - -y ... +y is down ... up
+//! - -z ... +z is forward ... backward
+//!
+//! Rotations uses the standard anti-clockwise direction around the corresponding axis from above:
+//! - -x ... +x is pitch towards up
+//! - -y ... +y is yaw from right to left
+//! - -z ... +z is roll from right to left
+//!
+//! This module needs the `hidapi` feature.
+
 use crate::sys;
 
 use crate::common::IntegerOrSdlError;
@@ -29,6 +33,7 @@ use sys::stdinc::SDL_free;
 
 type SensorId = sys::sensor::SDL_SensorID;
 
+/// These methods need the `hidapi` feature.
 impl SensorSubsystem {
     /// Get a list of currently connected sensors.
     #[doc(alias = "SDL_GetSensors")]
@@ -186,7 +191,7 @@ impl Sensor {
     /// Get the current data from the sensor.
     ///
     /// Output depends on the type of the sensor. See module documentation for units and axis.
-    #[doc(alias = "SDL_GetSensorType")]
+    #[doc(alias = "SDL_GetSensorData")]
     pub fn get_data(&self) -> Result<SensorData, IntegerOrSdlError> {
         let mut data = [0f32; 16];
         let result = unsafe { SDL_GetSensorData(self.raw, data.as_mut_ptr(), data.len() as i32) };
