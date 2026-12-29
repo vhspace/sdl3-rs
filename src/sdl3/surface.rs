@@ -1,3 +1,5 @@
+//! Surfaces: pixel buffers in system memory, with blitting and BMP/PNG loading and saving.
+
 use std::marker::PhantomData;
 use std::mem;
 use std::ops::{Deref, DerefMut};
@@ -318,7 +320,7 @@ impl<'a> Surface<'a> {
     }
 
     /// Loads a surface from PNG or BMP [`IOStream`].
-    /// Other formats require enabling `image` feature and using [`ImageIOStream`] trait.
+    /// Other formats require enabling the `image` feature and using the `sdl3::image::ImageIOStream` trait.
     #[doc(alias = "SDL_LoadSurface_IO")]
     pub fn load_surface_io(iostream: &mut IOStream) -> Result<Surface<'static>, Error> {
         let raw = unsafe { sys::surface::SDL_LoadSurface_IO(iostream.raw(), false) };
@@ -331,7 +333,7 @@ impl<'a> Surface<'a> {
     }
 
     /// Loads a surface from PNG or BMP file path.
-    /// Other formats require enabling `image` feature and using [`LoadSurface`] trait.
+    /// Other formats require enabling the `image` feature and using the `sdl3::image::LoadSurface` trait.
     pub fn load_surface<P: AsRef<Path>>(path: P) -> Result<Surface<'static>, Error> {
         let mut file = IOStream::from_file(path, "rb")?;
         Surface::load_surface_io(&mut file)

@@ -1,3 +1,8 @@
+//! [`raw-window-handle`](https://docs.rs/raw-window-handle) support for [`Window`],
+//! for use with wgpu and similar crates.
+//!
+//! This module needs the `raw-window-handle` feature.
+
 extern crate raw_window_handle;
 
 use crate::video::Window;
@@ -40,6 +45,7 @@ impl<'window> HasDisplayHandle for WindowHandles<'window> {
     }
 }
 
+/// Needs the `raw-window-handle` feature.
 impl Window {
     /// Returns a Send/Sync [`WindowHandles`] struct that can be used by crates like wgpu.
     ///
@@ -59,6 +65,7 @@ impl Window {
     }
 }
 
+/// Needs the `raw-window-handle` feature.
 impl HasWindowHandle for Window {
     fn window_handle<'window>(&'window self) -> Result<WindowHandle<'window>, HandleError> {
         unsafe {
@@ -68,6 +75,7 @@ impl HasWindowHandle for Window {
     }
 }
 
+/// Needs the `raw-window-handle` feature.
 impl HasDisplayHandle for Window {
     fn display_handle<'window>(&'window self) -> Result<DisplayHandle<'window>, HandleError> {
         unsafe {

@@ -350,6 +350,7 @@ pub enum EventType {
     GamepadTouchpadDown = sys::events::SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN.0,
     GamepadTouchpadMotion = sys::events::SDL_EVENT_GAMEPAD_TOUCHPAD_MOTION.0,
     GamepadTouchpadUp = sys::events::SDL_EVENT_GAMEPAD_TOUCHPAD_UP.0,
+    /// Needs the `hidapi` feature.
     #[cfg(feature = "hidapi")]
     GamepadSensorUpdated = sys::events::SDL_EVENT_GAMEPAD_SENSOR_UPDATE.0,
 
@@ -932,7 +933,9 @@ pub enum Event {
         pressure: f32,
     },
 
-    /// Triggered when the gyroscope or accelerometer is updated
+    /// Triggered when the gyroscope or accelerometer is updated.
+    ///
+    /// Needs the `hidapi` feature.
     #[cfg(feature = "hidapi")]
     GamepadSensorUpdated {
         timestamp: u64,
@@ -3382,7 +3385,7 @@ impl Iterator for EventWaitIterator<'_> {
 
 /// An iterator that waits for events until a deadline is reached.
 ///
-/// Created by [`EventPump::wait_timeout_iter`].
+/// Created by [`EventPump::wait_timeout_iter`](crate::EventPump::wait_timeout_iter).
 ///
 /// The iterator yields events until the current time exceeds the deadline.
 /// The timeout is applied to the total iteration time, not per-event,
@@ -3507,14 +3510,15 @@ impl EventSender {
     }
 }
 
-/// A callback trait for [`EventSubsystem::add_event_watch`].
+/// A callback trait for [`EventSubsystem::add_event_watch`](crate::EventSubsystem::add_event_watch).
 pub trait EventWatchCallback: Send + 'static {
     fn callback(&mut self, event: Event);
 }
 
 /// An handler for the event watch callback.
 /// One must bind this struct in a variable as long as you want to keep the callback active.
-/// For further information, see [`EventSubsystem::add_event_watch`].
+/// For further information, see
+/// [`EventSubsystem::add_event_watch`](crate::EventSubsystem::add_event_watch).
 pub struct EventWatch<CB: EventWatchCallback> {
     activated: bool,
     callback: Box<CB>,

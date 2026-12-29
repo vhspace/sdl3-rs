@@ -1,4 +1,3 @@
-//!
 //! Bindings for the `SDL3_mixer` extension library.
 //!
 //! SDL3_mixer provides audio mixing, playback, and effects for SDL3-based
@@ -6,21 +5,10 @@
 //! etc.), mixing multiple sounds simultaneously, basic 3D positional audio,
 //! and various audio effects.
 //!
-//! Note that you need to build with the `mixer` feature for this module to be
-//! enabled:
+//! This module needs the `mixer` feature:
 //!
-//! ```bash
-//! $ cargo build --features "mixer"
-//! ```
-//!
-//! If you want to use this from inside your own crate, add this to your
-//! Cargo.toml:
-//!
-//! ```toml
-//! [dependencies.sdl3]
-//! version = "..."
-//! default-features = false
-//! features = ["mixer"]
+//! ```sh
+//! cargo add sdl3 --features mixer
 //! ```
 
 mod audio;

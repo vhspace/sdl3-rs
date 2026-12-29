@@ -38,7 +38,7 @@ pub struct GlyphMetrics {
     pub advance: i32,
 }
 
-/// The result of an `SDL2_TTF` font operation.
+/// The result of an SDL_ttf font operation.
 pub type FontResult<T> = Result<T, FontError>;
 
 /// A font-related error.
@@ -46,7 +46,7 @@ pub type FontResult<T> = Result<T, FontError>;
 pub enum FontError {
     /// A Latin-1 encoded byte string is invalid.
     InvalidLatin1Text(NulError),
-    /// A SDL2-related error occured.
+    /// An SDL error occurred.
     SdlError(Error),
 }
 

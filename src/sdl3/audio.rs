@@ -432,12 +432,12 @@ impl Iterator for DriverIterator {
 
 impl ExactSizeIterator for DriverIterator {}
 
-/// Gets an iterator of all audio drivers compiled into the SDL2 library.
+/// Gets an iterator of all audio drivers compiled into the SDL library.
 #[doc(alias = "SDL_GetAudioDriver")]
 #[inline]
 pub fn drivers() -> DriverIterator {
     // This function is thread-safe and doesn't require the audio subsystem to be initialized.
-    // The list of drivers are read-only and statically compiled into SDL2, varying by platform.
+    // The list of drivers are read-only and statically compiled into SDL, varying by platform.
 
     // SDL_GetNumAudioDrivers can never return a negative value.
     DriverIterator {

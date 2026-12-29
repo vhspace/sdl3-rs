@@ -1,3 +1,5 @@
+//! Property sets (`SDL_PropertiesID`).
+
 use libc::c_char;
 use libc::c_void;
 use std::error;

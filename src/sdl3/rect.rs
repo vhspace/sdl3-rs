@@ -363,8 +363,7 @@ impl Rect {
     /// the rectangle; this way, a 1-by-1 rectangle contains only a single
     /// point.  Another way to look at it is that this method returns true if
     /// and only if the given point would be painted by a call to
-    /// [`Renderer::fill_rect`](
-    /// ../render/struct.Renderer.html#method.fill_rect).
+    /// [`Canvas::fill_rect`](crate::render::Canvas::fill_rect).
     ///
     /// # Examples
     ///

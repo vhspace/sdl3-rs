@@ -1,4 +1,4 @@
-//! Haptic Functions
+//! Force feedback (haptics). Only simple rumble is wrapped at the moment.
 
 use crate::sys;
 use sys::joystick::{SDL_CloseJoystick, SDL_OpenJoystick};

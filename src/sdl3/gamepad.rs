@@ -1,3 +1,5 @@
+//! Gamepads: mappings, buttons, axes, rumble, LEDs and touchpads.
+
 use libc::{c_char, c_void};
 
 use std::error;
@@ -76,7 +78,7 @@ impl GamepadSubsystem {
         }
     }
 
-    /// Return true if the joystick at index `joystick_id` is a game controller.
+    /// Return true if the joystick at index `joystick_id` is a gamepad.
     #[inline]
     #[doc(alias = "SDL_IsGamepad")]
     pub fn is_gamepad(&self, joystick_id: JoystickId) -> bool {
@@ -517,7 +519,7 @@ pub enum Axis {
 
 impl Axis {
     /// Return the Axis from a string description in the same format
-    /// used by the game controller mapping strings.
+    /// used by the gamepad mapping strings.
     #[doc(alias = "SDL_GetGamepadAxisFromString")]
     pub fn from_string(axis: &str) -> Option<Axis> {
         let id = match CString::new(axis) {
@@ -532,7 +534,7 @@ impl Axis {
     }
 
     /// Return a string for a given axis in the same format using by
-    /// the game controller mapping strings
+    /// the gamepad mapping strings
     #[doc(alias = "SDL_GetGamepadStringForAxis")]
     pub fn string(self) -> String {
         let axis = self.to_ll();
@@ -606,7 +608,7 @@ pub enum Button {
 
 impl Button {
     /// Return the Button from a string description in the same format
-    /// used by the game controller mapping strings.
+    /// used by the gamepad mapping strings.
     #[doc(alias = "SDL_GetGamepadButtonFromString")]
     pub fn from_string(button: &str) -> Option<Button> {
         let id = match CString::new(button) {
@@ -621,7 +623,7 @@ impl Button {
     }
 
     /// Return a string for a given button in the same format using by
-    /// the game controller mapping strings
+    /// the gamepad mapping strings
     #[doc(alias = "SDL_GetGamepadStringForButton")]
     pub fn string(self) -> String {
         let button = self.to_ll();
@@ -1075,7 +1077,7 @@ impl Gamepad {
         }
     }
 
-    /// Start a rumble effect in the game controller's triggers.
+    /// Start a rumble effect in the gamepad's triggers.
     #[doc(alias = "SDL_RumbleGamepadTriggers")]
     pub fn set_rumble_triggers(
         &mut self,
@@ -1099,7 +1101,7 @@ impl Gamepad {
         }
     }
 
-    /// Query whether a game controller has a RGB LED.
+    /// Query whether a gamepad has a RGB LED.
     #[doc(alias = "SDL_PROP_JOYSTICK_CAP_RGB_LED_BOOLEAN")]
     pub unsafe fn has_led(&self) -> bool {
         let props = sys::gamepad::SDL_GetGamepadProperties(self.raw);
@@ -1110,7 +1112,7 @@ impl Gamepad {
         )
     }
 
-    /// Query whether a game controller has rumble support.
+    /// Query whether a gamepad has rumble support.
     #[doc(alias = "SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN")]
     pub unsafe fn has_rumble(&self) -> bool {
         let props = sys::gamepad::SDL_GetGamepadProperties(self.raw);
@@ -1121,7 +1123,7 @@ impl Gamepad {
         )
     }
 
-    /// Query whether a game controller has rumble support on triggers.
+    /// Query whether a gamepad has rumble support on triggers.
     #[doc(alias = "SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN")]
     pub unsafe fn has_rumble_triggers(&self) -> bool {
         let props = sys::gamepad::SDL_GetGamepadProperties(self.raw);
@@ -1132,7 +1134,7 @@ impl Gamepad {
         )
     }
 
-    /// Update a game controller's LED color.
+    /// Update a gamepad's LED color.
     #[doc(alias = "SDL_SetGamepadLED")]
     pub fn set_led(&mut self, red: u8, green: u8, blue: u8) -> Result<(), IntegerOrSdlError> {
         let result = unsafe { sys::gamepad::SDL_SetGamepadLED(self.raw, red, green, blue) };
@@ -1163,18 +1165,22 @@ impl Gamepad {
     }
 }
 
+/// Sensor access. These methods need the `hidapi` feature.
 #[cfg(feature = "hidapi")]
 impl Gamepad {
+    /// Whether the gamepad has the given sensor.
     #[doc(alias = "SDL_GamepadHasSensor")]
     pub unsafe fn has_sensor(&self, sensor_type: crate::sensor::SensorType) -> bool {
         unsafe { sys::gamepad::SDL_GamepadHasSensor(self.raw, sensor_type.into()) }
     }
 
+    /// Whether data reporting is enabled for the given sensor.
     #[doc(alias = "SDL_GamepadSensorEnabled")]
     pub fn sensor_enabled(&self, sensor_type: crate::sensor::SensorType) -> bool {
         unsafe { sys::gamepad::SDL_GamepadSensorEnabled(self.raw, sensor_type.into()) }
     }
 
+    /// Turns data reporting for the given sensor on or off.
     #[doc(alias = "SDL_SetGamepadSensorEnabled")]
     pub fn sensor_set_enabled(
         &self,
@@ -1192,7 +1198,7 @@ impl Gamepad {
         }
     }
 
-    /// Get the data rate (number of events per second) of a game controller sensor.
+    /// Get the data rate (number of events per second) of a gamepad sensor.
     #[doc(alias = "SDL_GetGamepadSensorDataRate")]
     pub fn sensor_get_data_rate(&self, sensor_type: SensorType) -> f32 {
         unsafe { sys::gamepad::SDL_GetGamepadSensorDataRate(self.raw, sensor_type.into()) }
