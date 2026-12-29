@@ -2,7 +2,8 @@ name: changelog
 
 on:
   push:
-    branches: ["master"]
+    tags:
+      - "v*.*.*"
   workflow_dispatch:
 
 permissions:
@@ -13,8 +14,6 @@ jobs:
   changelog:
     name: Generate changelog
     runs-on: ubuntu-24.04
-    outputs:
-      release_body: ${{ steps.git-cliff.outputs.content }}
 
     steps:
       - name: Checkout
