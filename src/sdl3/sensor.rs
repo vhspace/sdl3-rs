@@ -194,16 +194,7 @@ impl Sensor {
         if !result {
             Err(IntegerOrSdlError::SdlError(get_error()))
         } else {
-            Ok(match self.sensor_type() {
-                SensorType::Gyroscope => SensorData::Accel([data[0], data[1], data[2]]),
-                SensorType::GyroscopeLeft => SensorData::Accel([data[0], data[1], data[2]]),
-                SensorType::GyroscopeRight => SensorData::Accel([data[0], data[1], data[2]]),
-                SensorType::Accelerometer => SensorData::Accel([data[0], data[1], data[2]]),
-                SensorType::AccelerometerLeft => SensorData::Accel([data[0], data[1], data[2]]),
-                SensorType::AccelerometerRight => SensorData::Accel([data[0], data[1], data[2]]),
-
-                SensorType::Unknown => SensorData::Unknown(data),
-            })
+            Ok(SensorData::new(self.sensor_type(), data))
         }
     }
 }
@@ -213,6 +204,21 @@ pub enum SensorData {
     Gyro([f32; 3]),
     Accel([f32; 3]),
     Unknown([f32; 16]),
+}
+
+impl SensorData {
+    fn new(sensor_type: SensorType, data: [f32; 16]) -> Self {
+        let [x, y, z, ..] = data;
+        match sensor_type {
+            SensorType::Gyroscope | SensorType::GyroscopeLeft | SensorType::GyroscopeRight => {
+                SensorData::Gyro([x, y, z])
+            }
+            SensorType::Accelerometer
+            | SensorType::AccelerometerLeft
+            | SensorType::AccelerometerRight => SensorData::Accel([x, y, z]),
+            SensorType::Unknown => SensorData::Unknown(data),
+        }
+    }
 }
 
 impl Drop for Sensor {
@@ -233,6 +239,39 @@ fn c_str_to_string(c_str: *const c_char) -> String {
                 .to_str()
                 .unwrap()
                 .to_owned()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn data_matches_sensor_type() {
+        let mut data = [0.0; 16];
+        data[..3].copy_from_slice(&[1.0, 2.0, 3.0]);
+
+        for gyro in [
+            SensorType::Gyroscope,
+            SensorType::GyroscopeLeft,
+            SensorType::GyroscopeRight,
+        ] {
+            assert!(matches!(
+                SensorData::new(gyro, data),
+                SensorData::Gyro([1.0, 2.0, 3.0])
+            ));
+        }
+
+        for accel in [
+            SensorType::Accelerometer,
+            SensorType::AccelerometerLeft,
+            SensorType::AccelerometerRight,
+        ] {
+            assert!(matches!(
+                SensorData::new(accel, data),
+                SensorData::Accel([1.0, 2.0, 3.0])
+            ));
         }
     }
 }
