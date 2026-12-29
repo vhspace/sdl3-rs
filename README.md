@@ -77,7 +77,7 @@ installed SDL has to be 3.4.0 or newer, because the crate calls functions added 
 | --- | --- |
 | `build-from-source` | Build SDL3 (and any enabled extension libraries) from source and link dynamically |
 | `build-from-source-static` | Build from source and link statically, so there's no SDL shared library to ship |
-| `build-from-source-unix-console` | Let a from-source build go ahead without X11 or Wayland on Unix. Combine it with one of the two features above |
+| `build-from-source-unix-console` | Same as `build-from-source`, but lets SDL3 build without X11 or Wayland on Unix. No difference on other platforms. Add `build-from-source-static` for a static build |
 | `static-link` | Link an installed SDL3 statically |
 | `link-framework` | Link `SDL3.xcframework` on Apple platforms. It has to be in `/Library/Frameworks` or `~/Library/Frameworks` |
 | `use-pkg-config`, `use-vcpkg` | Look for SDL3 with pkg-config or vcpkg. Both are already on by default through sdl3-sys |
