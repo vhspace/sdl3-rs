@@ -462,7 +462,7 @@ impl AudioSpecWAV {
     }
 
     /// Loads a WAVE from the data source.
-    #[doc(alias = "SDL_LoadWAV_RW")]
+    #[doc(alias = "SDL_LoadWAV_IO")]
     pub fn load_wav_rw(src: &mut IOStream) -> Result<AudioSpecWAV, Error> {
         use std::mem::MaybeUninit;
         use std::ptr::null_mut;
@@ -1272,7 +1272,7 @@ impl AudioStream {
     }
 
     /// Pauses playback of the audio stream.
-    #[doc(alias = "SDL_PauseAudioStream")]
+    #[doc(alias = "SDL_PauseAudioStreamDevice")]
     pub fn pause(&self) -> Result<(), Error> {
         let result = unsafe { sys::audio::SDL_PauseAudioStreamDevice(self.stream) };
         if result {
@@ -1283,7 +1283,7 @@ impl AudioStream {
     }
 
     /// Resumes playback of the audio stream.
-    #[doc(alias = "SDL_ResumeAudioStream")]
+    #[doc(alias = "SDL_ResumeAudioStreamDevice")]
     pub fn resume(&self) -> Result<(), Error> {
         let result = unsafe { sys::audio::SDL_ResumeAudioStreamDevice(self.stream) };
         if result {

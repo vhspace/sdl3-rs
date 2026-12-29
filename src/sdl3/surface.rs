@@ -287,7 +287,7 @@ impl<'a> Surface<'a> {
         texture_creator.create_texture_from_surface(self)
     }
 
-    #[doc(alias = "SDL_LoadBMP_RW")]
+    #[doc(alias = "SDL_LoadBMP_IO")]
     pub fn load_bmp_rw(iostream: &mut IOStream) -> Result<Surface<'static>, Error> {
         let raw = unsafe { sys::surface::SDL_LoadBMP_IO(iostream.raw(), false) };
 
@@ -474,7 +474,7 @@ impl SurfaceRef {
         SDL_MUSTLOCK(self.raw_ref())
     }
 
-    #[doc(alias = "SDL_SaveBMP_RW")]
+    #[doc(alias = "SDL_SaveBMP_IO")]
     pub fn save_bmp_rw(&self, iostream: &mut IOStream) -> Result<(), Error> {
         let ok = unsafe { sys::surface::SDL_SaveBMP_IO(self.raw(), iostream.raw(), false) };
         if ok {
@@ -716,9 +716,8 @@ impl SurfaceRef {
     }
 
     /// Copies the surface into a new one of a specified pixel format.
-    #[doc(alias = "SDL_ConvertSurfaceFormat")]
+    #[doc(alias = "SDL_ConvertSurface")]
     pub fn convert_format(&self, format: pixels::PixelFormat) -> Result<Surface<'static>, Error> {
-        // SDL_ConvertSurfaceFormat takes a flag as the last parameter, which should be 0 by the docs.
         let surface_ptr = unsafe { sys::surface::SDL_ConvertSurface(self.raw(), format.raw()) };
 
         if surface_ptr.is_null() {

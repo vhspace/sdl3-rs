@@ -654,7 +654,7 @@ impl AsMut<sys::rect::SDL_Rect> for Rect {
 // Intersection
 impl BitAnd<Rect> for Rect {
     type Output = Option<Rect>;
-    #[doc(alias = "SDL_Point")]
+    #[doc(alias = "SDL_GetRectIntersection")]
     fn bitand(self, rhs: Rect) -> Option<Rect> {
         self.intersection(rhs)
     }

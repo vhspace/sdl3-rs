@@ -416,7 +416,7 @@ impl<'r> Font<'r> {
     }
 
     /// Detaches all fallback fonts
-    #[doc(alias = "TTF_ClearFallbackFont")]
+    #[doc(alias = "TTF_ClearFallbackFonts")]
     pub fn clear_fallback_font(&mut self) {
         unsafe { ttf::TTF_ClearFallbackFonts(self.raw) }
     }

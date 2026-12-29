@@ -108,7 +108,7 @@ impl<T> LoadTexture for TextureCreator<T> {
         }
     }
 
-    #[doc(alias = "IMG_LoadTexture")]
+    #[doc(alias = "IMG_LoadTexture_IO")]
     fn load_texture_bytes(&self, buf: &[u8]) -> Result<Texture, Error> {
         //! Loads an SDL Texture from a buffer that the format must be something supported by sdl3_image (png, jpeg, ect, but NOT RGBA8888 bytes for instance)
         unsafe {

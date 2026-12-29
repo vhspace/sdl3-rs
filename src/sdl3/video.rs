@@ -586,7 +586,7 @@ pub struct GLContext {
 }
 
 impl Drop for GLContext {
-    #[doc(alias = "SDL_GL_DeleteContext")]
+    #[doc(alias = "SDL_GL_DestroyContext")]
     fn drop(&mut self) {
         if self.owned {
             unsafe {

@@ -191,7 +191,7 @@ impl Sensor {
     /// Get the current data from the sensor.
     ///
     /// Output depends on the type of the sensor. See module documentation for units and axis.
-    #[doc(alias = "SDL_GetSensorType")]
+    #[doc(alias = "SDL_GetSensorData")]
     pub fn get_data(&self) -> Result<SensorData, IntegerOrSdlError> {
         let mut data = [0f32; 16];
         let result = unsafe { SDL_GetSensorData(self.raw, data.as_mut_ptr(), data.len() as i32) };

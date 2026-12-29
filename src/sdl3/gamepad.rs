@@ -110,7 +110,7 @@ impl GamepadSubsystem {
     }
 
     /// Attempt to get the opened gamepad at index `joystick_id` and return it.
-    #[doc(alias = "SDL_GetGamepad")]
+    #[doc(alias = "SDL_GetGamepadFromID")]
     pub fn get(&self, joystick_id: JoystickId) -> Result<Gamepad, Error> {
         // the lookup doesn't add to the gamepad's open count: open it again, so this Gamepad's Drop closes its own
         let gamepad = unsafe { sys::gamepad::SDL_GetGamepadFromID(joystick_id.into()) };
@@ -180,7 +180,7 @@ impl GamepadSubsystem {
 
     /// Return the player index of a gamepad.
     /// This can be called before any gamepads are opened.
-    #[doc(alias = "SDL_GetGamepadPlayerForID")]
+    #[doc(alias = "SDL_GetGamepadPlayerIndexForID")]
     pub fn player_index_for_id(&self, joystick_id: JoystickId) -> Option<u16> {
         let player_index =
             unsafe { sys::gamepad::SDL_GetGamepadPlayerIndexForID(joystick_id.into()) };
@@ -226,7 +226,7 @@ impl GamepadSubsystem {
 
     /// Return the product version of a gamepad.
     /// This can be called before any gamepads are opened.
-    #[doc(alias = "SDL_GetGamepadProductForID")]
+    #[doc(alias = "SDL_GetGamepadProductVersionForID")]
     pub fn product_version_for_id(&self, joystick_id: JoystickId) -> Option<u16> {
         let version =
             unsafe { sys::gamepad::SDL_GetGamepadProductVersionForID(joystick_id.into()) };
@@ -1102,7 +1102,7 @@ impl Gamepad {
     }
 
     /// Query whether a gamepad has a RGB LED.
-    #[doc(alias = "SDL_PROP_JOYSTICK_CAP_RGB_LED_BOOLEAN")]
+    #[doc(alias = "SDL_PROP_GAMEPAD_CAP_RGB_LED_BOOLEAN")]
     pub unsafe fn has_led(&self) -> bool {
         let props = sys::gamepad::SDL_GetGamepadProperties(self.raw);
         sys::properties::SDL_GetBooleanProperty(

@@ -300,10 +300,10 @@ impl Joystick {
         }
     }
 
-    /// Retrieve the battery level of this joystick
-    /// This method doesn't match the name of the SDL API since we have PowerLevel + percentage in
-    /// a PowerInfo struct.
-    #[doc(alias = "SDL_GetJoystickPowerLevel")]
+    /// Returns the power state of this joystick and its battery charge in percent.
+    ///
+    /// The percentage is -1 when SDL can't determine it or there is no battery.
+    #[doc(alias = "SDL_GetJoystickPowerInfo")]
     pub fn power_info(&self) -> Result<PowerInfo, IntegerOrSdlError> {
         use crate::common::IntegerOrSdlError::*;
         clear_error();
