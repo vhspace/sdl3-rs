@@ -66,7 +66,7 @@ impl<'a> ShaderBuilder<'a> {
         self.inner.format = fmt.0;
         self.inner.code = code.as_ptr();
         self.inner.code_size = code.len();
-        self.inner.stage = unsafe { std::mem::transmute(stage as u32) };
+        self.inner.stage = sys::gpu::SDL_GPUShaderStage(stage as i32);
         self
     }
     pub fn with_entrypoint(mut self, entry_point: &'a CStr) -> Self {
