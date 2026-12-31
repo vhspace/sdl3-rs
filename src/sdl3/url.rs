@@ -8,6 +8,7 @@ use std::fmt;
 use sys::misc::SDL_OpenURL;
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum OpenUrlError {
     InvalidUrl(NulError),
     SdlError(Error),

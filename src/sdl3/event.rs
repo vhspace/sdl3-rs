@@ -283,6 +283,7 @@ impl crate::EventSubsystem {
 /// Types of events that can be delivered.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum EventType {
     First = sys::events::SDL_EVENT_FIRST.0,
 
@@ -518,6 +519,7 @@ impl TryFrom<u32> for EventType {
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 /// An enum of display events.
+#[non_exhaustive]
 pub enum DisplayEvent {
     None,
     Orientation(Orientation),
@@ -586,6 +588,7 @@ impl DisplayEvent {
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 /// An enum of window events.
+#[non_exhaustive]
 pub enum WindowEvent {
     None,
     Shown,
@@ -674,6 +677,7 @@ impl WindowEvent {
 
 #[derive(Clone, PartialEq, Debug)]
 /// Different event types.
+#[non_exhaustive]
 pub enum Event {
     Quit {
         timestamp: u64,
