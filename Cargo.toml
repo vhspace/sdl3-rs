@@ -116,7 +116,7 @@ mixer = ["dep:sdl3-mixer-sys"]
 image = ["dep:sdl3-image-sys"]
 ttf = ["dep:sdl3-ttf-sys"]
 net = ["dep:sdl3-net-sys"]
-# Use hidapi support in SDL. Only 2.0.12 and after
+# the sensor module, the gamepad sensor methods and the gamepad sensor event
 hidapi = []
 # test_mode allows SDL to be initialised from a thread that is not the main thread
 test-mode = []
@@ -128,8 +128,8 @@ debug-impls = ["sdl3-sys/debug-impls"]
 
 
 [package.metadata.docs.rs]
-#features = ["default", "mixer", "image", "ttf"]
-features = ["default", "raw-window-handle"]
+# No linking feature: the sys crates don't build or link SDL on docs.rs.
+features = ["hidapi", "image", "main", "mixer", "net", "raw-window-handle", "ttf"]
 
 [[example]]
 name = "animation"

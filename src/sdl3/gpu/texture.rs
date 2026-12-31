@@ -312,7 +312,8 @@ impl<'a> TextureSamplerBinding<'a> {
         Default::default()
     }
 
-    /// The texture to bind. Must have been created with [`SDL_GPU_TEXTUREUSAGE_SAMPLER`].
+    /// The texture to bind. Must have been created with
+    /// [`TextureUsage::SAMPLER`](crate::gpu::TextureUsage::SAMPLER).
     pub fn with_texture(mut self, texture: &'a Texture<'static>) -> Self {
         self.inner.texture = texture.raw();
         self

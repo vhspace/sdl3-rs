@@ -27,6 +27,7 @@ pub type StoreOp = sys::gpu::SDL_GPUStoreOp;
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum TextureFormat {
     #[default]
     Invalid = sys::gpu::SDL_GPU_TEXTUREFORMAT_INVALID.0 as u32,
@@ -215,6 +216,7 @@ impl fmt::Debug for TextureUsage {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum ShaderStage {
     #[default]
     Vertex = sys::gpu::SDL_GPU_SHADERSTAGE_VERTEX.0 as u32,
@@ -223,6 +225,7 @@ pub enum ShaderStage {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum PrimitiveType {
     #[default]
     TriangleList = sys::gpu::SDL_GPU_PRIMITIVETYPE_TRIANGLELIST.0 as u32,
@@ -274,6 +277,7 @@ pub enum CompareOp {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum StencilOp {
     #[default]
     Invalid = sys::gpu::SDL_GPUStencilOp::INVALID.0 as u32,
@@ -289,6 +293,7 @@ pub enum StencilOp {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum TextureType {
     #[default]
     _2D = sys::gpu::SDL_GPUTextureType::_2D.0 as u32,
@@ -300,6 +305,7 @@ pub enum TextureType {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum SampleCount {
     #[default]
     NoMultiSampling = sys::gpu::SDL_GPUSampleCount::_1.0 as u32,
@@ -310,6 +316,7 @@ pub enum SampleCount {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum VertexElementFormat {
     #[default]
     Invalid = sys::gpu::SDL_GPUVertexElementFormat::INVALID.0 as u32,
@@ -347,6 +354,7 @@ pub enum VertexElementFormat {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum Filter {
     #[default]
     Nearest = sys::gpu::SDL_GPUFilter::NEAREST.0 as u32,
@@ -355,6 +363,7 @@ pub enum Filter {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum SamplerMipmapMode {
     #[default]
     Nearest = sys::gpu::SDL_GPUSamplerMipmapMode::NEAREST.0 as u32,
@@ -363,6 +372,7 @@ pub enum SamplerMipmapMode {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum SamplerAddressMode {
     #[default]
     Repeat = sys::gpu::SDL_GPUSamplerAddressMode::REPEAT.0 as u32,
@@ -405,6 +415,7 @@ pub type TransferBufferUsage = sys::gpu::SDL_GPUTransferBufferUsage;
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum BlendFactor {
     #[default]
     Invalid = SDL_GPUBlendFactor::INVALID.0 as u32,
@@ -425,6 +436,7 @@ pub enum BlendFactor {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum BlendOp {
     #[default]
     Invalid = SDL_GPUBlendOp::INVALID.0 as u32,
@@ -455,6 +467,7 @@ impl fmt::Debug for ColorComponentFlags {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum PresentMode {
     #[default]
     Vsync = sys::gpu::SDL_GPU_PRESENTMODE_VSYNC.0 as u32,
@@ -464,6 +477,7 @@ pub enum PresentMode {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum SwapchainComposition {
     #[default]
     Sdr = sys::gpu::SDL_GPU_SWAPCHAINCOMPOSITION_SDR.0 as u32,

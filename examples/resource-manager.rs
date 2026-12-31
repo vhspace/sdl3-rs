@@ -15,7 +15,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().collect();
 
     if args.len() < 3 {
-        println!("Usage: cargo run /path/to/image.(png|jpg) /path/to/font.(ttf|ttc|fon)")
+        println!(
+            "Usage: cargo run --example resource-manager --features build-from-source,image,ttf -- \
+             /path/to/image.(png|jpg) /path/to/font.(ttf|ttc|fon)"
+        )
     } else {
         let image_path = &args[1];
         let font_path = &args[2];

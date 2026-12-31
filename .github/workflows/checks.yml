@@ -192,6 +192,18 @@ jobs:
               --examples \
               --features "$FEATURES"
 
+      # Static only, which is also what publishing runs. The shared SDL3_image, SDL3_ttf and
+      # SDL3_mixer don't link in doc tests.
+      - name: Doc tests
+        if: matrix.build_mode == 'build-from-source-static'
+        env:
+          SDL_VIDEODRIVER: x11
+          SDL_AUDIODRIVER: dummy
+        run: |
+          FEATURES="$(echo "${{ matrix.build_mode }} ${{ matrix.features }}" | xargs)"
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24" \
+            cargo +stable test --verbose --locked --offline --doc --features "$FEATURES"
+
   fmt:
     name: Formatting
     runs-on: ubuntu-latest

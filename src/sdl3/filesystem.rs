@@ -1,3 +1,5 @@
+//! Filesystem paths, directory listing and file operations.
+
 use libc::{c_char, c_void};
 use std::error;
 use std::ffi::{CStr, CString, NulError};
@@ -13,6 +15,7 @@ use crate::sys;
 use crate::Error;
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum FileSystemError {
     InvalidPathError(PathBuf),
     NulError(NulError),
@@ -276,6 +279,7 @@ pub fn get_path_info(path: impl AsRef<Path>) -> Result<PathInfo, FileSystemError
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum PrefPathError {
     InvalidOrganizationName(NulError),
     InvalidApplicationName(NulError),

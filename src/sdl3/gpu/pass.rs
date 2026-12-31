@@ -191,16 +191,21 @@ impl CommandBuffer {
     /// Try to acquire the swapchain texture without waiting. This may return `None` if all the swapchains allocated by
     /// your GPU driver are already in use.
     ///
-    /// To guarantee there is a swapchain available, you can either use [`wait_and_acquire_swapchain_texture`], or
+    /// To guarantee there is a swapchain available, you can either use
+    /// [`wait_and_acquire_swapchain_texture`](Self::wait_and_acquire_swapchain_texture), or
     /// submit your command buffer with a fence:
     ///
-    /// ```rs
+    /// ```no_run
+    /// # use sdl3::gpu::{Device, ShaderFormat};
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
     /// # let sdl = sdl3::init()?;
     /// # let video = sdl.video()?;
     /// # let device = Device::new(&video, ShaderFormat::INVALID, true)?;
     /// # let command_buffer = device.acquire_command_buffer()?;
     /// let fence = command_buffer.submit_and_acquire_fence(&device)?;
     /// device.wait_fences(true, &[fence])?;
+    /// # Ok(())
+    /// # }
     /// ```
     #[doc(alias = "SDL_AcquireGPUSwapchainTexture")]
     pub fn acquire_swapchain_texture<'a>(

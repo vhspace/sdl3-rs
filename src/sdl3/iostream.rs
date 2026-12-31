@@ -1,3 +1,7 @@
+//! SDL I/O streams.
+//!
+//! [`IOStream`] implements [`std::io::Read`], [`std::io::Write`] and [`std::io::Seek`].
+
 use crate::get_error;
 use crate::Error;
 use libc::c_void;
@@ -163,6 +167,7 @@ impl<'a> IOStream<'a> {
 
 /// See [`SDL_IOStatus`](sys::iostream::SDL_IOStatus)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum IOStatus {
     Ready,
     Error,

@@ -8,6 +8,7 @@ use std::fmt;
 use sys::misc::SDL_OpenURL;
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum OpenUrlError {
     InvalidUrl(NulError),
     SdlError(Error),
@@ -50,7 +51,7 @@ impl error::Error for OpenUrlError {
 /// ```no_run
 /// use sdl3::url::open_url;
 ///
-/// open_url("https://github.com/revmischa/sdl3-rs")
+/// open_url("https://github.com/vhspace/sdl3-rs")
 ///   .expect("Opening URLs not supported on this platform");
 /// ```
 #[doc(alias = "SDL_OpenURL")]

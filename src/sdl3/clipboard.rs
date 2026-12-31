@@ -1,3 +1,5 @@
+//! Clipboard and primary selection text.
+
 use crate::get_error;
 use crate::Error;
 use libc::c_char;

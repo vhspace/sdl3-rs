@@ -7,6 +7,7 @@ use crate::sys::scancode::*;
 
 #[repr(i32)]
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[non_exhaustive]
 pub enum Scancode {
     Unknown = SDL_SCANCODE_UNKNOWN.0,
     A = SDL_SCANCODE_A.0,

@@ -23,7 +23,7 @@ use crate::keyboard::Mod;
 use crate::keyboard::Scancode;
 use crate::mouse;
 use crate::mouse::{MouseButton, MouseState, MouseWheelDirection};
-use crate::pen::PenAxis;
+use crate::pen::{PenAxis, PenDeviceType, PenInputFlags};
 use crate::sys;
 use crate::sys::events::SDL_EventFilter;
 use crate::video::{Display, Orientation};
@@ -283,6 +283,7 @@ impl crate::EventSubsystem {
 /// Types of events that can be delivered.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum EventType {
     First = sys::events::SDL_EVENT_FIRST.0,
 
@@ -350,6 +351,7 @@ pub enum EventType {
     GamepadTouchpadDown = sys::events::SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN.0,
     GamepadTouchpadMotion = sys::events::SDL_EVENT_GAMEPAD_TOUCHPAD_MOTION.0,
     GamepadTouchpadUp = sys::events::SDL_EVENT_GAMEPAD_TOUCHPAD_UP.0,
+    /// Needs the `hidapi` feature.
     #[cfg(feature = "hidapi")]
     GamepadSensorUpdated = sys::events::SDL_EVENT_GAMEPAD_SENSOR_UPDATE.0,
 
@@ -517,6 +519,7 @@ impl TryFrom<u32> for EventType {
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 /// An enum of display events.
+#[non_exhaustive]
 pub enum DisplayEvent {
     None,
     Orientation(Orientation),
@@ -579,18 +582,13 @@ impl DisplayEvent {
     }
 
     pub fn is_same_kind_as(&self, other: &DisplayEvent) -> bool {
-        matches!(
-            (self, other),
-            (Self::None, Self::None)
-                | (Self::Orientation(_), Self::Orientation(_))
-                | (Self::Added, Self::Added)
-                | (Self::Removed, Self::Removed)
-        )
+        mem::discriminant(self) == mem::discriminant(other)
     }
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 /// An enum of window events.
+#[non_exhaustive]
 pub enum WindowEvent {
     None,
     Shown,
@@ -673,34 +671,13 @@ impl WindowEvent {
     }
 
     pub fn is_same_kind_as(&self, other: &WindowEvent) -> bool {
-        matches!(
-            (self, other),
-            (Self::None, Self::None)
-                | (Self::Shown, Self::Shown)
-                | (Self::Hidden, Self::Hidden)
-                | (Self::Exposed, Self::Exposed)
-                | (Self::Moved(_, _), Self::Moved(_, _))
-                | (Self::Resized(_, _), Self::Resized(_, _))
-                | (Self::PixelSizeChanged(_, _), Self::PixelSizeChanged(_, _))
-                | (Self::Minimized, Self::Minimized)
-                | (Self::Maximized, Self::Maximized)
-                | (Self::Restored, Self::Restored)
-                | (Self::MouseEnter, Self::MouseEnter)
-                | (Self::MouseLeave, Self::MouseLeave)
-                | (Self::FocusGained, Self::FocusGained)
-                | (Self::FocusLost, Self::FocusLost)
-                | (Self::CloseRequested, Self::CloseRequested)
-                | (Self::HitTest(_, _), Self::HitTest(_, _))
-                | (Self::ICCProfChanged, Self::ICCProfChanged)
-                | (Self::DisplayChanged(_), Self::DisplayChanged(_))
-                | (Self::EnterFullscreen, Self::EnterFullscreen)
-                | (Self::LeaveFullscreen, Self::LeaveFullscreen)
-        )
+        mem::discriminant(self) == mem::discriminant(other)
     }
 }
 
 #[derive(Clone, PartialEq, Debug)]
 /// Different event types.
+#[non_exhaustive]
 pub enum Event {
     Quit {
         timestamp: u64,
@@ -932,7 +909,9 @@ pub enum Event {
         pressure: f32,
     },
 
-    /// Triggered when the gyroscope or accelerometer is updated
+    /// Triggered when the gyroscope or accelerometer is updated.
+    ///
+    /// Needs the `hidapi` feature.
     #[cfg(feature = "hidapi")]
     GamepadSensorUpdated {
         timestamp: u64,
@@ -942,6 +921,9 @@ pub enum Event {
         ///
         /// See the `sensor` module for more information.
         data: [f32; 3],
+        /// When the sensor was read, in nanoseconds. Not necessarily synchronized with the
+        /// system clock.
+        sensor_timestamp: u64,
     },
 
     FingerDown {
@@ -1011,19 +993,36 @@ pub enum Event {
         window_id: u32,
     },
 
+    /// The clipboard changed.
     ClipboardUpdate {
         timestamp: u64,
+        /// Whether this program made the change.
+        owner: bool,
+        /// The MIME types now on the clipboard. Empty on platforms that don't report them.
+        mime_types: Vec<String>,
     },
 
     DropFile {
         timestamp: u64,
         window_id: u32,
         filename: String,
+        /// X coordinate of the drop, relative to the window.
+        x: f32,
+        /// Y coordinate of the drop, relative to the window.
+        y: f32,
+        /// The app the drop came from, if known.
+        source: Option<String>,
     },
     DropText {
         timestamp: u64,
         window_id: u32,
         filename: String,
+        /// X coordinate of the drop, relative to the window.
+        x: f32,
+        /// Y coordinate of the drop, relative to the window.
+        y: f32,
+        /// The app the drop came from, if known.
+        source: Option<String>,
     },
     DropBegin {
         timestamp: u64,
@@ -1032,6 +1031,10 @@ pub enum Event {
     DropComplete {
         timestamp: u64,
         window_id: u32,
+        /// X coordinate of the drop, relative to the window.
+        x: f32,
+        /// Y coordinate of the drop, relative to the window.
+        y: f32,
     },
     DropPosition {
         timestamp: u64,
@@ -1055,11 +1058,21 @@ pub enum Event {
         timestamp: u64,
         which: u32,
         window: u32,
+        /// Everything the pen was doing at the time of the event. Needs SDL 3.4.16, otherwise
+        /// empty.
+        pen_state: PenInputFlags,
+        /// Whether the pen touches the display itself. Needs SDL 3.4.18, otherwise `Unknown`.
+        device_type: PenDeviceType,
     },
     PenProximityOut {
         timestamp: u64,
         which: u32,
         window: u32,
+        /// Everything the pen was doing at the time of the event. Needs SDL 3.4.16, otherwise
+        /// empty.
+        pen_state: PenInputFlags,
+        /// Whether the pen touches the display itself. Needs SDL 3.4.18, otherwise `Unknown`.
+        device_type: PenDeviceType,
     },
     PenDown {
         timestamp: u64,
@@ -1068,6 +1081,10 @@ pub enum Event {
         x: f32,
         y: f32,
         eraser: bool,
+        /// Everything the pen was doing at the time of the event.
+        pen_state: PenInputFlags,
+        /// Whether the pen touches the display itself. Needs SDL 3.4.18, otherwise `Unknown`.
+        device_type: PenDeviceType,
     },
     PenUp {
         timestamp: u64,
@@ -1076,6 +1093,10 @@ pub enum Event {
         x: f32,
         y: f32,
         eraser: bool,
+        /// Everything the pen was doing at the time of the event.
+        pen_state: PenInputFlags,
+        /// Whether the pen touches the display itself. Needs SDL 3.4.18, otherwise `Unknown`.
+        device_type: PenDeviceType,
     },
     PenMotion {
         timestamp: u64,
@@ -1083,6 +1104,10 @@ pub enum Event {
         window: u32,
         x: f32,
         y: f32,
+        /// Everything the pen was doing at the time of the event.
+        pen_state: PenInputFlags,
+        /// Whether the pen touches the display itself. Needs SDL 3.4.18, otherwise `Unknown`.
+        device_type: PenDeviceType,
     },
     PenButtonUp {
         timestamp: u64,
@@ -1091,6 +1116,10 @@ pub enum Event {
         x: f32,
         y: f32,
         button: u8,
+        /// Everything the pen was doing at the time of the event.
+        pen_state: PenInputFlags,
+        /// Whether the pen touches the display itself. Needs SDL 3.4.18, otherwise `Unknown`.
+        device_type: PenDeviceType,
     },
     PenButtonDown {
         timestamp: u64,
@@ -1099,6 +1128,10 @@ pub enum Event {
         x: f32,
         y: f32,
         button: u8,
+        /// Everything the pen was doing at the time of the event.
+        pen_state: PenInputFlags,
+        /// Whether the pen touches the display itself. Needs SDL 3.4.18, otherwise `Unknown`.
+        device_type: PenDeviceType,
     },
     PenAxis {
         timestamp: u64,
@@ -1108,17 +1141,27 @@ pub enum Event {
         y: f32,
         axis: PenAxis,
         value: f32,
+        /// Everything the pen was doing at the time of the event.
+        pen_state: PenInputFlags,
+        /// Whether the pen touches the display itself. Needs SDL 3.4.18, otherwise `Unknown`.
+        device_type: PenDeviceType,
     },
 
     RenderTargetsReset {
         timestamp: u64,
+        /// The window containing the renderer.
+        window_id: u32,
     },
     RenderDeviceReset {
         timestamp: u64,
+        /// The window containing the renderer.
+        window_id: u32,
     },
     /// The rendering device is permanently lost. The renderer must be recreated.
     RenderDeviceLost {
         timestamp: u64,
+        /// The window containing the renderer.
+        window_id: u32,
     },
 
     User {
@@ -1248,6 +1291,20 @@ impl Event {
         unsafe { CStr::from_ptr(text) }
             .to_string_lossy()
             .into_owned()
+    }
+
+    /// Null becomes an empty list.
+    ///
+    /// # Safety
+    ///
+    /// `mime_types` must be null or point to `count` pointers, each null or a valid C string.
+    unsafe fn mime_types_from_ll(mime_types: *mut *const c_char, count: i32) -> Vec<String> {
+        if mime_types.is_null() {
+            return Vec::new();
+        }
+        (0..usize::try_from(count).unwrap_or(0))
+            .map(|i| unsafe { Self::text_from_ll(*mime_types.add(i)) })
+            .collect()
     }
 
     // Required to be public since this is a wrapper on FFI and access to low level
@@ -2213,6 +2270,7 @@ impl Event {
                         which: Self::joystick_id_from_ll(event.which),
                         sensor: crate::sensor::SensorType::from_ll(event.sensor),
                         data: event.data,
+                        sensor_timestamp: event.sensor_timestamp,
                     }
                 }
 
@@ -2298,9 +2356,14 @@ impl Event {
                 }
 
                 EventType::ClipboardUpdate => {
-                    let event = raw.common;
+                    let event = raw.clipboard;
                     Event::ClipboardUpdate {
                         timestamp: event.timestamp,
+                        owner: event.owner,
+                        mime_types: Self::mime_types_from_ll(
+                            event.mime_types,
+                            event.num_mime_types,
+                        ),
                     }
                 }
                 EventType::DropFile => {
@@ -2310,6 +2373,9 @@ impl Event {
                         timestamp: event.timestamp,
                         window_id: Self::window_id_from_ll(event.windowID),
                         filename: Self::text_from_ll(event.data),
+                        x: event.x,
+                        y: event.y,
+                        source: (!event.source.is_null()).then(|| Self::text_from_ll(event.source)),
                     }
                 }
                 EventType::DropText => {
@@ -2319,6 +2385,9 @@ impl Event {
                         timestamp: event.timestamp,
                         window_id: Self::window_id_from_ll(event.windowID),
                         filename: Self::text_from_ll(event.data),
+                        x: event.x,
+                        y: event.y,
+                        source: (!event.source.is_null()).then(|| Self::text_from_ll(event.source)),
                     }
                 }
                 EventType::DropBegin => {
@@ -2335,6 +2404,8 @@ impl Event {
                     Event::DropComplete {
                         timestamp: event.timestamp,
                         window_id: Self::window_id_from_ll(event.windowID),
+                        x: event.x,
+                        y: event.y,
                     }
                 }
                 EventType::DropPosition => {
@@ -2372,6 +2443,8 @@ impl Event {
                         timestamp: event.timestamp,
                         which: Self::pen_id_from_ll(event.which),
                         window: Self::window_id_from_ll(event.windowID),
+                        pen_state: PenInputFlags::from_ll(event.pen_state),
+                        device_type: PenDeviceType::from_ll(event.device_type),
                     }
                 }
                 EventType::PenProximityOut => {
@@ -2380,6 +2453,8 @@ impl Event {
                         timestamp: event.timestamp,
                         which: Self::pen_id_from_ll(event.which),
                         window: Self::window_id_from_ll(event.windowID),
+                        pen_state: PenInputFlags::from_ll(event.pen_state),
+                        device_type: PenDeviceType::from_ll(event.device_type),
                     }
                 }
                 EventType::PenDown => {
@@ -2391,6 +2466,8 @@ impl Event {
                         x: event.x,
                         y: event.y,
                         eraser: event.eraser,
+                        pen_state: PenInputFlags::from_ll(event.pen_state),
+                        device_type: PenDeviceType::from_ll(event.device_type),
                     }
                 }
                 EventType::PenUp => {
@@ -2402,6 +2479,8 @@ impl Event {
                         x: event.x,
                         y: event.y,
                         eraser: event.eraser,
+                        pen_state: PenInputFlags::from_ll(event.pen_state),
+                        device_type: PenDeviceType::from_ll(event.device_type),
                     }
                 }
                 EventType::PenMotion => {
@@ -2412,6 +2491,8 @@ impl Event {
                         window: Self::window_id_from_ll(event.windowID),
                         x: event.x,
                         y: event.y,
+                        pen_state: PenInputFlags::from_ll(event.pen_state),
+                        device_type: PenDeviceType::from_ll(event.device_type),
                     }
                 }
 
@@ -2424,6 +2505,8 @@ impl Event {
                         x: event.x,
                         y: event.y,
                         button: event.button,
+                        pen_state: PenInputFlags::from_ll(event.pen_state),
+                        device_type: PenDeviceType::from_ll(event.device_type),
                     }
                 }
                 EventType::PenButtonDown => {
@@ -2435,6 +2518,8 @@ impl Event {
                         x: event.x,
                         y: event.y,
                         button: event.button,
+                        pen_state: PenInputFlags::from_ll(event.pen_state),
+                        device_type: PenDeviceType::from_ll(event.device_type),
                     }
                 }
                 EventType::PenAxis => {
@@ -2447,17 +2532,22 @@ impl Event {
                         y: event.y,
                         axis: PenAxis::from_ll(event.axis),
                         value: event.value,
+                        pen_state: PenInputFlags::from_ll(event.pen_state),
+                        device_type: PenDeviceType::from_ll(event.device_type),
                     }
                 }
 
                 EventType::RenderTargetsReset => Event::RenderTargetsReset {
-                    timestamp: raw.common.timestamp,
+                    timestamp: raw.render.timestamp,
+                    window_id: Self::window_id_from_ll(raw.render.windowID),
                 },
                 EventType::RenderDeviceReset => Event::RenderDeviceReset {
-                    timestamp: raw.common.timestamp,
+                    timestamp: raw.render.timestamp,
+                    window_id: Self::window_id_from_ll(raw.render.windowID),
                 },
                 EventType::RenderDeviceLost => Event::RenderDeviceLost {
-                    timestamp: raw.common.timestamp,
+                    timestamp: raw.render.timestamp,
+                    window_id: Self::window_id_from_ll(raw.render.windowID),
                 },
 
                 // Range markers, but SDL_PushEvent accepts them.
@@ -2550,63 +2640,7 @@ impl Event {
     /// assert!(ev1.is_same_kind_as(&ev2)); // But they are of the same kind!
     /// ```
     pub fn is_same_kind_as(&self, other: &Event) -> bool {
-        match (self, other) {
-            (Self::Quit { .. }, Self::Quit { .. })
-            | (Self::AppTerminating { .. }, Self::AppTerminating { .. })
-            | (Self::AppLowMemory { .. }, Self::AppLowMemory { .. })
-            | (Self::AppWillEnterBackground { .. }, Self::AppWillEnterBackground { .. })
-            | (Self::AppDidEnterBackground { .. }, Self::AppDidEnterBackground { .. })
-            | (Self::AppWillEnterForeground { .. }, Self::AppWillEnterForeground { .. })
-            | (Self::AppDidEnterForeground { .. }, Self::AppDidEnterForeground { .. })
-            | (Self::Display { .. }, Self::Display { .. })
-            | (Self::Window { .. }, Self::Window { .. })
-            | (Self::KeyDown { .. }, Self::KeyDown { .. })
-            | (Self::KeyUp { .. }, Self::KeyUp { .. })
-            | (Self::TextEditing { .. }, Self::TextEditing { .. })
-            | (Self::TextInput { .. }, Self::TextInput { .. })
-            | (Self::MouseMotion { .. }, Self::MouseMotion { .. })
-            | (Self::MouseButtonDown { .. }, Self::MouseButtonDown { .. })
-            | (Self::MouseButtonUp { .. }, Self::MouseButtonUp { .. })
-            | (Self::MouseWheel { .. }, Self::MouseWheel { .. })
-            | (Self::JoyAxisMotion { .. }, Self::JoyAxisMotion { .. })
-            | (Self::JoyHatMotion { .. }, Self::JoyHatMotion { .. })
-            | (Self::JoyButtonDown { .. }, Self::JoyButtonDown { .. })
-            | (Self::JoyButtonUp { .. }, Self::JoyButtonUp { .. })
-            | (Self::JoyDeviceAdded { .. }, Self::JoyDeviceAdded { .. })
-            | (Self::JoyDeviceRemoved { .. }, Self::JoyDeviceRemoved { .. })
-            | (Self::GamepadAxisMotion { .. }, Self::GamepadAxisMotion { .. })
-            | (Self::GamepadButtonDown { .. }, Self::GamepadButtonDown { .. })
-            | (Self::GamepadButtonUp { .. }, Self::GamepadButtonUp { .. })
-            | (Self::GamepadAdded { .. }, Self::GamepadAdded { .. })
-            | (Self::GamepadRemoved { .. }, Self::GamepadRemoved { .. })
-            | (Self::GamepadRemapped { .. }, Self::GamepadRemapped { .. })
-            | (Self::GamepadTouchpadDown { .. }, Self::GamepadTouchpadDown { .. })
-            | (Self::GamepadTouchpadMotion { .. }, Self::GamepadTouchpadMotion { .. })
-            | (Self::GamepadTouchpadUp { .. }, Self::GamepadTouchpadUp { .. })
-            | (Self::FingerDown { .. }, Self::FingerDown { .. })
-            | (Self::FingerUp { .. }, Self::FingerUp { .. })
-            | (Self::FingerMotion { .. }, Self::FingerMotion { .. })
-            | (Self::FingerCanceled { .. }, Self::FingerCanceled { .. })
-            | (Self::PinchBegin { .. }, Self::PinchBegin { .. })
-            | (Self::PinchUpdate { .. }, Self::PinchUpdate { .. })
-            | (Self::PinchEnd { .. }, Self::PinchEnd { .. })
-            | (Self::ClipboardUpdate { .. }, Self::ClipboardUpdate { .. })
-            | (Self::DropFile { .. }, Self::DropFile { .. })
-            | (Self::DropText { .. }, Self::DropText { .. })
-            | (Self::DropBegin { .. }, Self::DropBegin { .. })
-            | (Self::DropComplete { .. }, Self::DropComplete { .. })
-            | (Self::DropPosition { .. }, Self::DropPosition { .. })
-            | (Self::AudioDeviceAdded { .. }, Self::AudioDeviceAdded { .. })
-            | (Self::AudioDeviceRemoved { .. }, Self::AudioDeviceRemoved { .. })
-            | (Self::RenderTargetsReset { .. }, Self::RenderTargetsReset { .. })
-            | (Self::RenderDeviceReset { .. }, Self::RenderDeviceReset { .. })
-            | (Self::RenderDeviceLost { .. }, Self::RenderDeviceLost { .. })
-            | (Self::User { .. }, Self::User { .. })
-            | (Self::Unknown { .. }, Self::Unknown { .. }) => true,
-            #[cfg(feature = "hidapi")]
-            (Self::GamepadSensorUpdated { .. }, Self::GamepadSensorUpdated { .. }) => true,
-            _ => false,
-        }
+        mem::discriminant(self) == mem::discriminant(other)
     }
 
     /// Returns the `timestamp` field of the event.
@@ -2735,6 +2769,17 @@ impl Event {
             Self::DropBegin { window_id, .. } => Some(*window_id),
             Self::DropComplete { window_id, .. } => Some(*window_id),
             Self::DropPosition { window_id, .. } => Some(*window_id),
+            Self::PenProximityIn { window, .. } => Some(*window),
+            Self::PenProximityOut { window, .. } => Some(*window),
+            Self::PenDown { window, .. } => Some(*window),
+            Self::PenUp { window, .. } => Some(*window),
+            Self::PenMotion { window, .. } => Some(*window),
+            Self::PenButtonUp { window, .. } => Some(*window),
+            Self::PenButtonDown { window, .. } => Some(*window),
+            Self::PenAxis { window, .. } => Some(*window),
+            Self::RenderTargetsReset { window_id, .. } => Some(*window_id),
+            Self::RenderDeviceReset { window_id, .. } => Some(*window_id),
+            Self::RenderDeviceLost { window_id, .. } => Some(*window_id),
             Self::User { window_id, .. } => Some(*window_id),
             _ => None,
         }
@@ -3010,6 +3055,7 @@ impl Event {
     ///
     /// ```
     /// use sdl3::event::Event;
+    /// use sdl3::pen::{PenDeviceType, PenInputFlags};
     ///
     /// let ev = Event::PenDown {
     ///     timestamp: 0,
@@ -3018,6 +3064,8 @@ impl Event {
     ///     x: 0.,
     ///     y: 0.,
     ///     eraser: false,
+    ///     pen_state: PenInputFlags::DOWN,
+    ///     device_type: PenDeviceType::Unknown,
     /// };
     /// assert!(ev.is_pen());
     ///
@@ -3104,6 +3152,7 @@ impl Event {
     ///
     /// let ev = Event::RenderTargetsReset {
     ///     timestamp: 0,
+    ///     window_id: 3,
     /// };
     /// assert!(ev.is_render());
     ///
@@ -3382,7 +3431,7 @@ impl Iterator for EventWaitIterator<'_> {
 
 /// An iterator that waits for events until a deadline is reached.
 ///
-/// Created by [`EventPump::wait_timeout_iter`].
+/// Created by [`EventPump::wait_timeout_iter`](crate::EventPump::wait_timeout_iter).
 ///
 /// The iterator yields events until the current time exceeds the deadline.
 /// The timeout is applied to the total iteration time, not per-event,
@@ -3513,14 +3562,15 @@ impl EventSender {
     }
 }
 
-/// A callback trait for [`EventSubsystem::add_event_watch`].
+/// A callback trait for [`EventSubsystem::add_event_watch`](crate::EventSubsystem::add_event_watch).
 pub trait EventWatchCallback: Send + 'static {
     fn callback(&mut self, event: Event);
 }
 
 /// An handler for the event watch callback.
 /// One must bind this struct in a variable as long as you want to keep the callback active.
-/// For further information, see [`EventSubsystem::add_event_watch`].
+/// For further information, see
+/// [`EventSubsystem::add_event_watch`](crate::EventSubsystem::add_event_watch).
 pub struct EventWatch<CB: EventWatchCallback> {
     activated: bool,
     callback: Box<CB>,
@@ -3602,6 +3652,7 @@ impl<F: FnMut(Event) + Send + 'static> EventWatchCallback for F {
 
 #[cfg(test)]
 mod test {
+    use crate::pen::{PenDeviceType, PenInputFlags};
     use crate::sys;
     use crate::video::Display;
     use std::ffi::c_char;
@@ -3906,14 +3957,28 @@ mod test {
             render: sys::events::SDL_RenderEvent {
                 r#type: sys::events::SDL_EVENT_RENDER_DEVICE_LOST,
                 timestamp: 7,
+                windowID: sys::video::SDL_WindowID(3),
                 ..Default::default()
             },
         };
         // SAFETY: The event type matches the initialized render member.
         let event = unsafe { Event::from_ll(raw_event) };
-        assert_eq!(event, Event::RenderDeviceLost { timestamp: 7 });
-        assert!(event.is_same_kind_as(&Event::RenderDeviceLost { timestamp: 8 }));
-        assert!(!event.is_same_kind_as(&Event::RenderDeviceReset { timestamp: 7 }));
+        assert_eq!(
+            event,
+            Event::RenderDeviceLost {
+                timestamp: 7,
+                window_id: 3,
+            }
+        );
+        assert!(event.is_same_kind_as(&Event::RenderDeviceLost {
+            timestamp: 8,
+            window_id: 4,
+        }));
+        assert!(!event.is_same_kind_as(&Event::RenderDeviceReset {
+            timestamp: 7,
+            window_id: 3,
+        }));
+        assert_eq!(event.get_window_id(), Some(3));
         assert!(event.is_render());
         assert_eq!(event.get_timestamp(), 7);
     }
@@ -4149,6 +4214,9 @@ mod test {
                 timestamp: 7,
                 window_id: 1,
                 filename: String::new(),
+                x: 0.0,
+                y: 0.0,
+                source: None,
             }
         );
         assert_eq!(
@@ -4157,8 +4225,139 @@ mod test {
                 timestamp: 7,
                 window_id: 1,
                 filename: String::new(),
+                x: 0.0,
+                y: 0.0,
+                source: None,
             }
         );
+    }
+
+    #[test]
+    fn test_from_ll_drop_position_and_source() {
+        let raw_event = sys::events::SDL_Event {
+            drop: sys::events::SDL_DropEvent {
+                r#type: sys::events::SDL_EVENT_DROP_FILE,
+                timestamp: 7,
+                windowID: sys::video::SDL_WindowID(1),
+                x: 12.0,
+                y: 34.0,
+                source: c"files".as_ptr(),
+                data: c"/tmp/a.txt".as_ptr(),
+                ..Default::default()
+            },
+        };
+        assert_eq!(
+            // SAFETY: The strings are static.
+            unsafe { Event::from_ll(raw_event) },
+            Event::DropFile {
+                timestamp: 7,
+                window_id: 1,
+                filename: "/tmp/a.txt".to_string(),
+                x: 12.0,
+                y: 34.0,
+                source: Some("files".to_string()),
+            }
+        );
+    }
+
+    fn from_raw_clipboard(mime_types: *mut *const c_char, num_mime_types: i32) -> Event {
+        // SAFETY: Callers pass null or an array of `num_mime_types` live C strings.
+        unsafe {
+            Event::from_ll(sys::events::SDL_Event {
+                clipboard: sys::events::SDL_ClipboardEvent {
+                    r#type: sys::events::SDL_EVENT_CLIPBOARD_UPDATE,
+                    timestamp: 7,
+                    owner: true,
+                    num_mime_types,
+                    mime_types,
+                    ..Default::default()
+                },
+            })
+        }
+    }
+
+    #[test]
+    fn test_from_ll_clipboard() {
+        let clipboard_update = |mime_types: &[&str]| Event::ClipboardUpdate {
+            timestamp: 7,
+            owner: true,
+            mime_types: mime_types.iter().map(|s| s.to_string()).collect(),
+        };
+
+        let mut raw = [c"text/plain".as_ptr(), c"image/png".as_ptr()];
+        assert_eq!(
+            from_raw_clipboard(raw.as_mut_ptr(), 2),
+            clipboard_update(&["text/plain", "image/png"])
+        );
+        assert_eq!(
+            from_raw_clipboard(raw.as_mut_ptr(), -1),
+            clipboard_update(&[])
+        );
+        assert_eq!(
+            from_raw_clipboard(ptr::null_mut(), 0),
+            clipboard_update(&[])
+        );
+    }
+
+    #[test]
+    fn test_from_ll_pen() {
+        let raw_event = sys::events::SDL_Event {
+            pbutton: sys::events::SDL_PenButtonEvent {
+                r#type: sys::events::SDL_EVENT_PEN_BUTTON_DOWN,
+                timestamp: 7,
+                windowID: sys::video::SDL_WindowID(1),
+                which: sys::pen::SDL_PenID(2),
+                pen_state: sys::pen::SDL_PEN_INPUT_DOWN | sys::pen::SDL_PEN_INPUT_BUTTON_2,
+                x: 12.0,
+                y: 34.0,
+                button: 2,
+                down: true,
+                device_type: sys::pen::SDL_PEN_DEVICE_TYPE_INDIRECT,
+                ..Default::default()
+            },
+        };
+        // SAFETY: The event type matches the initialized pbutton member.
+        let event = unsafe { Event::from_ll(raw_event) };
+        assert_eq!(
+            event,
+            Event::PenButtonDown {
+                timestamp: 7,
+                which: 2,
+                window: 1,
+                x: 12.0,
+                y: 34.0,
+                button: 2,
+                pen_state: PenInputFlags::DOWN | PenInputFlags::BUTTON_2,
+                device_type: PenDeviceType::Indirect,
+            }
+        );
+        assert_eq!(event.get_window_id(), Some(1));
+    }
+
+    #[test]
+    fn test_is_same_kind_as() {
+        let pen = |which| Event::PenProximityIn {
+            timestamp: 0,
+            which,
+            window: 0,
+            pen_state: PenInputFlags::empty(),
+            device_type: PenDeviceType::Unknown,
+        };
+        assert!(pen(1).is_same_kind_as(&pen(2)));
+        assert!(!pen(1).is_same_kind_as(&Event::PenProximityOut {
+            timestamp: 0,
+            which: 1,
+            window: 0,
+            pen_state: PenInputFlags::empty(),
+            device_type: PenDeviceType::Unknown,
+        }));
+
+        assert!(WindowEvent::Occluded.is_same_kind_as(&WindowEvent::Occluded));
+        assert!(WindowEvent::Moved(1, 2).is_same_kind_as(&WindowEvent::Moved(3, 4)));
+        assert!(!WindowEvent::Moved(1, 2).is_same_kind_as(&WindowEvent::Resized(1, 2)));
+
+        assert!(DisplayEvent::Moved.is_same_kind_as(&DisplayEvent::Moved));
+        assert!(!DisplayEvent::Moved.is_same_kind_as(&DisplayEvent::Added));
     }
 
     #[test]

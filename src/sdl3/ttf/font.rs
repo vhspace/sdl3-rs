@@ -38,15 +38,16 @@ pub struct GlyphMetrics {
     pub advance: i32,
 }
 
-/// The result of an `SDL2_TTF` font operation.
+/// The result of an SDL_ttf font operation.
 pub type FontResult<T> = Result<T, FontError>;
 
 /// A font-related error.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum FontError {
     /// A Latin-1 encoded byte string is invalid.
     InvalidLatin1Text(NulError),
-    /// A SDL2-related error occured.
+    /// An SDL error occurred.
     SdlError(Error),
 }
 
@@ -416,7 +417,7 @@ impl<'r> Font<'r> {
     }
 
     /// Detaches all fallback fonts
-    #[doc(alias = "TTF_ClearFallbackFont")]
+    #[doc(alias = "TTF_ClearFallbackFonts")]
     pub fn clear_fallback_font(&mut self) {
         unsafe { ttf::TTF_ClearFallbackFonts(self.raw) }
     }

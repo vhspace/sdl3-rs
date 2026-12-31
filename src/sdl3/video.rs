@@ -1,3 +1,5 @@
+//! Windows and displays, plus OpenGL, Vulkan and Metal support.
+
 use crate::common::{validate_int, IntegerOrSdlError};
 use crate::get_error;
 use crate::pixels::PixelFormat;
@@ -95,6 +97,7 @@ impl WindowSurfaceRef<'_> {
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[non_exhaustive]
 pub enum GLProfile {
     /// OpenGL core profile - deprecated functions are disabled
     Core,
@@ -264,10 +267,10 @@ pub mod gl_attr {
 
     impl GLAttr<'_> {
         gl_attr! {
-            RED_SIZE, set_red_size, red_size, u8, "the minimum number of bits for the red channel of the color buffer; defaults to 3";
-            GREEN_SIZE, set_green_size, green_size, u8, "the minimum number of bits for the green channel of the color buffer; defaults to 3";
-            BLUE_SIZE, set_blue_size, blue_size, u8, "the minimum number of bits for the blue channel of the color buffer; defaults to 2";
-            ALPHA_SIZE, set_alpha_size, alpha_size, u8, "the minimum number of bits for the alpha channel of the color buffer; defaults to 0";
+            RED_SIZE, set_red_size, red_size, u8, "the minimum number of bits for the red channel of the color buffer; defaults to 8";
+            GREEN_SIZE, set_green_size, green_size, u8, "the minimum number of bits for the green channel of the color buffer; defaults to 8";
+            BLUE_SIZE, set_blue_size, blue_size, u8, "the minimum number of bits for the blue channel of the color buffer; defaults to 8";
+            ALPHA_SIZE, set_alpha_size, alpha_size, u8, "the minimum number of bits for the alpha channel of the color buffer; defaults to 8";
             BUFFER_SIZE, set_buffer_size, buffer_size, u8, "the minimum number of bits for frame buffer size; defaults to 0";
             DOUBLEBUFFER, set_double_buffer, double_buffer, bool, "whether the output is single or double buffered; defaults to double buffering on";
             DEPTH_SIZE, set_depth_size, depth_size, u8, "the minimum number of bits in the depth buffer; defaults to 16";
@@ -284,8 +287,8 @@ pub mod gl_attr {
             CONTEXT_MINOR_VERSION, set_context_minor_version, context_minor_version, u8, "OpenGL context minor version";
             CONTEXT_PROFILE_MASK, set_context_profile, context_profile, GLProfile, "type of GL context (Core, Compatibility, ES)";
             SHARE_WITH_CURRENT_CONTEXT, set_share_with_current_context, share_with_current_context, bool, "OpenGL context sharing; defaults to false";
-            FRAMEBUFFER_SRGB_CAPABLE, set_framebuffer_srgb_compatible, framebuffer_srgb_compatible, bool, "requests sRGB capable visual; defaults to false (>= SDL 2.0.1)";
-            CONTEXT_NO_ERROR, set_context_no_error, context_no_error, bool, "disables OpenGL error checking; defaults to false (>= SDL 2.0.6)";
+            FRAMEBUFFER_SRGB_CAPABLE, set_framebuffer_srgb_compatible, framebuffer_srgb_compatible, bool, "requests sRGB capable visual; defaults to false";
+            CONTEXT_NO_ERROR, set_context_no_error, context_no_error, bool, "disables OpenGL error checking; defaults to false";
         }
 
         /// **Sets** the OpenGL context major and minor versions.
@@ -538,6 +541,7 @@ impl From<WindowFlags> for SDL_WindowFlags {
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[non_exhaustive]
 pub enum FullscreenType {
     Off = 0,
     True = 0x00_00_00_01,
@@ -584,7 +588,7 @@ pub struct GLContext {
 }
 
 impl Drop for GLContext {
-    #[doc(alias = "SDL_GL_DeleteContext")]
+    #[doc(alias = "SDL_GL_DestroyContext")]
     fn drop(&mut self) {
         if self.owned {
             unsafe {
@@ -739,6 +743,7 @@ impl Orientation {
 /// Represents a setting for a window flash operation.
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum FlashOperation {
     /// Cancel any window flash state
     Cancel = sys::video::SDL_FlashOperation::CANCEL.0,
@@ -819,6 +824,7 @@ impl HitTestResult {
 /// Window progress state
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum ProgressState {
     Invalid = sys::video::SDL_PROGRESS_STATE_INVALID.0,
     None = sys::video::SDL_PROGRESS_STATE_NONE.0,
@@ -882,6 +888,7 @@ impl From<WindowContext> for Window {
 impl_raw_accessors!((GLContext, sys::video::SDL_GLContext));
 
 /// System theme.
+#[non_exhaustive]
 pub enum SystemTheme {
     /// Unknown system theme.
     Unknown,
@@ -1410,6 +1417,7 @@ impl VideoSubsystem {
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum WindowBuildError {
     HeightOverflows(u32),
     WidthOverflows(u32),
@@ -1879,7 +1887,7 @@ impl Window {
         &self.context.subsystem
     }
 
-    /// Initializes a new `WindowCanvas';
+    /// Creates a `WindowCanvas` for this window.
     pub fn into_canvas(self) -> WindowCanvas {
         self.into()
     }
@@ -2666,12 +2674,12 @@ impl Iterator for DriverIterator {
 
 impl ExactSizeIterator for DriverIterator {}
 
-/// Gets an iterator of all video drivers compiled into the SDL2 library.
+/// Gets an iterator of all video drivers compiled into the SDL library.
 #[inline]
 #[doc(alias = "SDL_GetVideoDriver")]
 pub fn drivers() -> DriverIterator {
     // This function is thread-safe and doesn't require the video subsystem to be initialized.
-    // The list of drivers are read-only and statically compiled into SDL2, varying by platform.
+    // The list of drivers are read-only and statically compiled into SDL, varying by platform.
 
     // SDL_GetNumVideoDrivers can never return a negative value.
     DriverIterator {

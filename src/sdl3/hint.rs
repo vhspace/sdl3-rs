@@ -1,19 +1,24 @@
+//! Configuration hints.
+//!
+//! The hint names SDL knows about are in [`names`].
+
 use crate::sys;
 use libc::c_char;
 use std::ffi::{CStr, CString};
 
 pub mod names;
 
+#[non_exhaustive]
 pub enum Hint {
     Default,
     Normal,
     Override,
 }
 
-/// A hint that specifies whether a fullscreen [Window](../video/Window.t.html) will be
+/// A hint that specifies whether a fullscreen [Window](crate::video::Window) will be
 /// minimized if key focus is lost.
 ///
-/// [Official SDL documentation](https://wiki.libsdl.org/SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS)
+/// [Official SDL documentation](https://wiki.libsdl.org/SDL3/SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS)
 ///
 /// # Default
 /// This is enabled by default.
@@ -32,10 +37,10 @@ pub fn set_video_minimize_on_focus_loss(value: bool) -> bool {
     )
 }
 
-/// A hint that specifies whether a fullscreen [Window](../video/Window.t.html) will be
+/// A hint that specifies whether a fullscreen [Window](crate::video::Window) will be
 /// minimized if key focus is lost.
 ///
-/// [Official SDL documentation](https://wiki.libsdl.org/SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS)
+/// [Official SDL documentation](https://wiki.libsdl.org/SDL3/SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS)
 ///
 /// # Example
 /// ```rust,no_run
@@ -55,10 +60,10 @@ pub fn set_video_minimize_on_focus_loss_with_priority(value: bool, priority: &Hi
     )
 }
 
-/// A hint that specifies whether a fullscreen [Window](../video/Window.t.html) will be
+/// A hint that specifies whether a fullscreen [Window](crate::video::Window) will be
 /// minimized if key focus is lost.
 ///
-/// [Official SDL documentation](https://wiki.libsdl.org/SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS)
+/// [Official SDL documentation](https://wiki.libsdl.org/SDL3/SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS)
 ///
 /// # Default
 /// By default this will return `true`.

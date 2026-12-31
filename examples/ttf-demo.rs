@@ -118,7 +118,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("linked sdl3_ttf: {}", sdl3::ttf::get_linked_version());
 
     if args.len() < 2 {
-        println!("Usage: ./demo font.[ttf|ttc|fon] [font.[ttf|ttc|fon]]")
+        println!(
+            "Usage: cargo run --example ttf-demo --features build-from-source,ttf -- \
+             font.[ttf|ttc|fon] [fallback-font.[ttf|ttc|fon]]"
+        )
     } else {
         let path: &Path = Path::new(&args[1]);
         let path_fb = args.get(2).map(Path::new);

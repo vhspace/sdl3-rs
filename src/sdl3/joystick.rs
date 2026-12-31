@@ -1,3 +1,5 @@
+//! Joysticks: axes, buttons, hats, rumble and virtual joysticks.
+
 use crate::sys;
 // use crate::sys::joystick::joystick::SDL_PowerState;
 
@@ -184,6 +186,7 @@ impl fmt::Debug for PowerInfo {
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum PowerLevel {
     Unknown = SDL_PowerState::UNKNOWN.0,
     Error = SDL_PowerState::ERROR.0,
@@ -298,10 +301,10 @@ impl Joystick {
         }
     }
 
-    /// Retrieve the battery level of this joystick
-    /// This method doesn't match the name of the SDL API since we have PowerLevel + percentage in
-    /// a PowerInfo struct.
-    #[doc(alias = "SDL_GetJoystickPowerLevel")]
+    /// Returns the power state of this joystick and its battery charge in percent.
+    ///
+    /// The percentage is -1 when SDL can't determine it or there is no battery.
+    #[doc(alias = "SDL_GetJoystickPowerInfo")]
     pub fn power_info(&self) -> Result<PowerInfo, IntegerOrSdlError> {
         use crate::common::IntegerOrSdlError::*;
         clear_error();
@@ -621,10 +624,12 @@ impl Drop for Joystick {
     }
 }
 
-/// This is represented in SDL2 as a bitfield but obviously not all
-/// combinations make sense: 5 for instance would mean up and down at
-/// the same time... To simplify things I turn it into an enum which
-/// is how the SDL2 docs present it anyway (using macros).
+/// The position of a joystick hat (POV switch).
+///
+/// SDL represents this as a bitfield, but not all combinations make
+/// sense: 5 for instance would mean up and down at the same time. This
+/// enum lists the valid positions, the same way the SDL docs present
+/// them (as `SDL_HAT_*` constants).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 pub enum HatState {
     Centered = 0,
@@ -675,6 +680,7 @@ impl HatState {
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum ConnectionState {
     Invalid = sys::joystick::SDL_JoystickConnectionState::INVALID.0,
     Unknown = sys::joystick::SDL_JoystickConnectionState::UNKNOWN.0,
@@ -704,6 +710,7 @@ impl ConnectionState {
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum JoystickType {
     Unknown = sys::joystick::SDL_JoystickType::UNKNOWN.0,
     Gamepad = sys::joystick::SDL_JoystickType::GAMEPAD.0,

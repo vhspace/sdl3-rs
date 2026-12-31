@@ -1,3 +1,5 @@
+//! Property sets (`SDL_PropertiesID`).
+
 use libc::c_char;
 use libc::c_void;
 use std::error;
@@ -14,6 +16,7 @@ use crate::sys;
 use crate::Error;
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum PropertiesError {
     ArgumentError(NulError),
     StringError(Utf8Error),

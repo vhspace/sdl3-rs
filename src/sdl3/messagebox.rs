@@ -1,3 +1,5 @@
+//! Message boxes.
+
 use std::error;
 use std::ffi::{CString, NulError};
 use std::fmt;
@@ -83,7 +85,7 @@ impl From<sys::messagebox::SDL_MessageBoxColorScheme> for MessageBoxColorScheme 
 }
 
 /// `button_id` is the integer that will be returned
-/// by `show_message_box`. It is not sed by SDL2,
+/// by `show_message_box`. It is not used by SDL,
 /// and should only be used to know which button has been triggered
 #[derive(Debug)]
 pub struct ButtonData<'a> {
@@ -135,6 +137,7 @@ impl From<[sys::messagebox::SDL_MessageBoxColor; 5]> for MessageBoxColorScheme {
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum ShowMessageError {
     InvalidTitle(NulError),
     InvalidMessage(NulError),
