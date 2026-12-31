@@ -1,3 +1,5 @@
+//! Mouse state, cursors and relative mouse mode.
+
 use crate::get_error;
 use crate::surface::SurfaceRef;
 use crate::sys;

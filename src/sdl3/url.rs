@@ -51,7 +51,7 @@ impl error::Error for OpenUrlError {
 /// ```no_run
 /// use sdl3::url::open_url;
 ///
-/// open_url("https://github.com/revmischa/sdl3-rs")
+/// open_url("https://github.com/vhspace/sdl3-rs")
 ///   .expect("Opening URLs not supported on this platform");
 /// ```
 #[doc(alias = "SDL_OpenURL")]

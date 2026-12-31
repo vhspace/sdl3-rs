@@ -1,23 +1,10 @@
+//! Bindings for the `SDL3_image` extension library: loading images as surfaces and textures,
+//! and saving surfaces as PNG.
 //!
-//! A binding for the library `sdl3_image`
+//! This module needs the `image` feature:
 //!
-//!
-//! Note that you need to build with the
-//! feature `image` for this module to be enabled,
-//! like so:
-//!
-//! ```bash
-//! $ cargo build --features "image"
-//! ```
-//!
-//! If you want to use this with from inside your own
-//! crate, you will need to add this in your Cargo.toml
-//!
-//! ```toml
-//! [dependencies.sdl3]
-//! version = ...
-//! default-features = false
-//! features = ["image"]
+//! ```sh
+//! cargo add sdl3 --features image
 //! ```
 
 use crate::iostream::IOStream;
@@ -121,7 +108,7 @@ impl<T> LoadTexture for TextureCreator<T> {
         }
     }
 
-    #[doc(alias = "IMG_LoadTexture")]
+    #[doc(alias = "IMG_LoadTexture_IO")]
     fn load_texture_bytes(&self, buf: &[u8]) -> Result<Texture, Error> {
         //! Loads an SDL Texture from a buffer that the format must be something supported by sdl3_image (png, jpeg, ect, but NOT RGBA8888 bytes for instance)
         unsafe {

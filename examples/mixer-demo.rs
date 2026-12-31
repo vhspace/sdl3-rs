@@ -1,6 +1,7 @@
 /// Demonstrates audio mixing with SDL3_mixer.
 ///
-/// Usage: mixer-demo <music_file> [sound_effect_file]
+/// Usage: `cargo run --example mixer-demo --features build-from-source,mixer -- <music_file>
+/// [sound_effect_file]`
 use sdl3::mixer;
 use std::env;
 use std::path::Path;
@@ -9,7 +10,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().collect();
 
     if args.len() < 2 {
-        println!("Usage: ./mixer-demo music.[mp3|wav|ogg] [sound-effect.[mp3|wav|ogg]]");
+        println!(
+            "Usage: cargo run --example mixer-demo --features build-from-source,mixer -- \
+             music.[mp3|wav|ogg] [sound-effect.[mp3|wav|ogg]]"
+        );
         return Ok(());
     }
 

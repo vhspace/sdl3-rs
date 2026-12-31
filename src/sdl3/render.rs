@@ -1,6 +1,6 @@
 //! 2D accelerated rendering
 //!
-//! Official C documentation: https://wiki.libsdl.org/CategoryRender
+//! Official C documentation: <https://wiki.libsdl.org/SDL3/CategoryRender>
 //! # Introduction
 //!
 //! This module contains functions for 2D accelerated rendering.
@@ -18,15 +18,10 @@
 //! rotated or flipped/mirrored.
 //!
 //! For advanced functionality like particle effects or actual 3D you should use
-//! SDL's OpenGL/Direct3D support or one of the many available 3D engines.
+//! the [`gpu`](crate::gpu) module, SDL's OpenGL or Vulkan support, or a 3D engine.
 //!
-//! This API is not designed to be used from multiple threads, see
-//! [this bug](http://bugzilla.libsdl.org/show_bug.cgi?id=1995) for details.
-//!
-//! ---
-//!
-//! None of the draw methods in `Canvas` are expected to fail.
-//! If they do, a panic is raised and the program is aborted.
+//! This API has to be used from the main thread, see
+//! [this bug](https://github.com/libsdl-org/SDL/issues/986) for details.
 
 use crate::common::{validate_int, IntegerOrSdlError};
 use crate::get_error;
@@ -510,7 +505,7 @@ pub type SurfaceCanvas<'s> = Canvas<Surface<'s>>;
 impl<'s> Canvas<Surface<'s>> {
     /// Creates a 2D software rendering context for a surface.
     ///
-    /// This method should only fail if SDL2 is not built with rendering
+    /// This method should only fail if SDL is not built with rendering
     /// support, or there's an out-of-memory error.
     #[doc(alias = "SDL_CreateSoftwareRenderer")]
     pub fn from_surface(surface: Surface<'s>) -> Result<Self, Error> {
@@ -640,8 +635,6 @@ impl<T: RenderTarget> Canvas<T> {
     /// `with_multiple_texture_canvas` instead. Using `with_texture_canvas` is actually
     /// inefficient because the target is reset to the source (the `Window` or the `Surface`)
     /// at the end of this function, but using it in a loop would make this reset useless.
-    /// Plus, the check that render_target is actually supported on that `Canvas` is also
-    /// done every time, leading to useless checks.
     ///
     /// # Notes
     ///
@@ -662,9 +655,7 @@ impl<T: RenderTarget> Canvas<T> {
     ///
     /// # Errors
     ///
-    /// * returns `TargetRenderError::NotSupported` if the renderer does not support the use of
-    ///   render targets
-    /// * returns `TargetRenderError::SdlError` if SDL2 returned with an error code.
+    /// Returns `TargetRenderError::SdlError` if SDL could not switch the render target.
     ///
     /// The texture *must* be created with the texture access:
     /// `sdl3::render::TextureAccess::Target`.
@@ -711,9 +702,7 @@ impl<T: RenderTarget> Canvas<T> {
 
     /// Same as `with_texture_canvas`, but allows to change multiple `Texture`s at once with the
     /// least amount of overhead. It means that between every iteration the Target is not reset to
-    /// the source, and that the fact that the Canvas supports render target isn't checked every
-    /// iteration either; the check is actually only done once, at the beginning, avoiding useless
-    /// checks.
+    /// the source.
     ///
     /// The closure is run once for every `Texture` sent as parameter.
     ///
@@ -3365,12 +3354,12 @@ impl Iterator for DriverIterator {
 
 impl ExactSizeIterator for DriverIterator {}
 
-/// Gets an iterator of all render drivers compiled into the SDL2 library.
+/// Gets an iterator of all render drivers compiled into the SDL library.
 #[inline]
 #[doc(alias = "SDL_GetNumRenderDrivers")]
 pub fn drivers() -> DriverIterator {
     // This function is thread-safe and doesn't require the video subsystem to be initialized.
-    // The list of drivers are read-only and statically compiled into SDL2, varying by platform.
+    // The list of drivers are read-only and statically compiled into SDL, varying by platform.
 
     // SDL_GetNumRenderDrivers can never return a negative value.
     DriverIterator {

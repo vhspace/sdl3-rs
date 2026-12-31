@@ -1,3 +1,5 @@
+//! Pen axes, input state and device type. Pen input itself arrives as [`Event`](crate::event::Event) variants.
+
 #[non_exhaustive]
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(i32)]
@@ -34,6 +36,60 @@ impl PenAxis {
             sys::pen::SDL_PEN_AXIS_TANGENTIAL_PRESSURE => PenAxis::TangentialPressure,
             sys::pen::SDL_PEN_AXIS_COUNT => PenAxis::Count,
             _ => PenAxis::Unknown,
+        }
+    }
+}
+
+bitflags! {
+    /// What a pen was doing when an event was sent.
+    #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]
+    pub struct PenInputFlags: u32 {
+        /// The pen is pressed down.
+        const DOWN = sys::pen::SDL_PEN_INPUT_DOWN.0;
+        /// Button 1 is pressed.
+        const BUTTON_1 = sys::pen::SDL_PEN_INPUT_BUTTON_1.0;
+        /// Button 2 is pressed.
+        const BUTTON_2 = sys::pen::SDL_PEN_INPUT_BUTTON_2.0;
+        /// Button 3 is pressed.
+        const BUTTON_3 = sys::pen::SDL_PEN_INPUT_BUTTON_3.0;
+        /// Button 4 is pressed.
+        const BUTTON_4 = sys::pen::SDL_PEN_INPUT_BUTTON_4.0;
+        /// Button 5 is pressed.
+        const BUTTON_5 = sys::pen::SDL_PEN_INPUT_BUTTON_5.0;
+        /// The eraser tip is in use.
+        const ERASER_TIP = sys::pen::SDL_PEN_INPUT_ERASER_TIP.0;
+        /// The pen is in proximity.
+        const IN_PROXIMITY = sys::pen::SDL_PEN_INPUT_IN_PROXIMITY.0;
+    }
+}
+
+impl PenInputFlags {
+    /// Keeps flags this crate doesn't know about.
+    #[inline]
+    pub fn from_ll(flags: sys::pen::SDL_PenInputFlags) -> PenInputFlags {
+        PenInputFlags::from_bits_retain(flags.0)
+    }
+}
+
+/// Whether a pen touches the display or a separate surface.
+#[non_exhaustive]
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+pub enum PenDeviceType {
+    /// Not known. Some platforms never report it.
+    Unknown,
+    /// The pen touches the display.
+    Direct,
+    /// The pen touches something other than the display, such as a graphics tablet.
+    Indirect,
+}
+
+impl PenDeviceType {
+    #[inline]
+    pub fn from_ll(device_type: sys::pen::SDL_PenDeviceType) -> PenDeviceType {
+        match device_type {
+            sys::pen::SDL_PEN_DEVICE_TYPE_DIRECT => PenDeviceType::Direct,
+            sys::pen::SDL_PEN_DEVICE_TYPE_INDIRECT => PenDeviceType::Indirect,
+            _ => PenDeviceType::Unknown,
         }
     }
 }

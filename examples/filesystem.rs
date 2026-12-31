@@ -52,6 +52,10 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Ok(()) => println!("Removed {path:?}"),
                 Err(e) => eprintln!("Failed to remove: {e:?}"),
             }
+            // SDL created the organization directory as well. This only removes it if it is empty.
+            if let Some(org_path) = path.parent() {
+                remove_path(org_path).ok();
+            }
         }
         Err(error) => {
             eprintln!("Failed to get pref path for org 'sdl-rs' app 'filesystem': {error:?}")

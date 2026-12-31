@@ -1,3 +1,5 @@
+//! Filesystem paths, directory listing and file operations.
+
 use libc::{c_char, c_void};
 use std::error;
 use std::ffi::{CStr, CString, NulError};

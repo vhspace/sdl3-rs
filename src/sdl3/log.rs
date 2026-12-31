@@ -1,3 +1,5 @@
+//! SDL's logging functions.
+
 use crate::sys::log::*;
 use std::ffi::{CStr, CString};
 use std::ptr::null_mut;
