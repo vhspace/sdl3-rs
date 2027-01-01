@@ -1,5 +1,6 @@
 use std::marker::PhantomData;
 
+use crate::audio::AudioSpec;
 use crate::properties::Properties;
 use crate::{get_error, Error};
 use sdl3_sys::audio::SDL_AudioSpec;
@@ -42,7 +43,7 @@ impl Audio {
 
     /// Get the audio format of this audio data.
     #[doc(alias = "MIX_GetAudioFormat")]
-    pub fn format(&self) -> Result<SDL_AudioSpec, Error> {
+    pub fn format(&self) -> Result<AudioSpec, Error> {
         let mut spec = SDL_AudioSpec {
             format: sdl3_sys::audio::SDL_AudioFormat::default(),
             channels: 0,
@@ -50,7 +51,7 @@ impl Audio {
         };
         let ok = unsafe { sys::MIX_GetAudioFormat(self.raw, &mut spec) };
         if ok {
-            Ok(spec)
+            Ok(AudioSpec::from(&spec))
         } else {
             Err(get_error())
         }

@@ -277,7 +277,7 @@ impl<'a> TransferBufferBuilder<'a> {
 
     /// How the buffer will be used.
     pub fn with_usage(mut self, value: TransferBufferUsage) -> Self {
-        self.inner.usage = value;
+        self.inner.usage = value.into();
         self
     }
 

@@ -283,7 +283,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
     let transfer_buffer = gpu
         .create_transfer_buffer()
         .with_size(vertices_len_bytes.max(indices_len_bytes) as u32)
-        .with_usage(TransferBufferUsage::UPLOAD)
+        .with_usage(TransferBufferUsage::Upload)
         .build()?;
 
     // We need to start a copy pass in order to transfer data to the GPU
@@ -364,8 +364,8 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
             // Again, like in gpu-clear.rs, we'd want to define basic operations for our cube
             let color_targets = [ColorTargetInfo::default()
                 .with_texture(&swapchain)
-                .with_load_op(LoadOp::CLEAR)
-                .with_store_op(StoreOp::STORE)
+                .with_load_op(LoadOp::Clear)
+                .with_store_op(StoreOp::Store)
                 .with_clear_color(Color::RGB(128, 128, 128))];
             // This time, however, we want depth testing, so we need to also target a depth texture buffer
             let depth_target = DepthStencilTargetInfo::new()
@@ -373,10 +373,10 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .with_cycle(true)
                 .with_clear_depth(1.0)
                 .with_clear_stencil(0)
-                .with_load_op(LoadOp::CLEAR)
-                .with_store_op(StoreOp::STORE)
-                .with_stencil_load_op(LoadOp::CLEAR)
-                .with_stencil_store_op(StoreOp::STORE);
+                .with_load_op(LoadOp::Clear)
+                .with_store_op(StoreOp::Store)
+                .with_stencil_load_op(LoadOp::Clear)
+                .with_stencil_store_op(StoreOp::Store);
             let render_pass =
                 gpu.begin_render_pass(&command_buffer, &color_targets, Some(&depth_target))?;
 
@@ -394,7 +394,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
                 &BufferBinding::new()
                     .with_buffer(&index_buffer)
                     .with_offset(0),
-                IndexElementSize::_16BIT,
+                IndexElementSize::U16,
             );
             render_pass.bind_fragment_samplers(
                 0,
@@ -444,7 +444,7 @@ fn create_texture_from_image(
     let transfer_buffer = gpu
         .create_transfer_buffer()
         .with_size(size_bytes)
-        .with_usage(TransferBufferUsage::UPLOAD)
+        .with_usage(TransferBufferUsage::Upload)
         .build()?;
 
     let mut buffer_mem = transfer_buffer.map::<u8>(gpu, false);

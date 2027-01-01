@@ -37,7 +37,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Create mixer device with default format
     let mixer_dev = mixer::Mixer::open_device(None)?;
     let fmt = mixer_dev.format()?;
-    println!("mixer format: {}Hz, {} channels", fmt.freq, fmt.channels);
+    println!(
+        "mixer format: {}Hz, {} channels",
+        fmt.freq.unwrap_or_default(),
+        fmt.channels.unwrap_or_default()
+    );
 
     // Load music from file
     let music = mixer_dev.load_audio(Path::new(&args[1]), false)?;

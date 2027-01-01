@@ -5,7 +5,6 @@ use std::ffi::c_void;
 use sys::stdinc::SDL_free;
 use sys::touch::SDL_TouchID;
 
-pub type Finger = sys::touch::SDL_Finger;
 pub struct TouchId(SDL_TouchID);
 
 impl TouchId {

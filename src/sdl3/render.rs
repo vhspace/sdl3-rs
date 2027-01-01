@@ -23,7 +23,7 @@
 //! This API has to be used from the main thread, see
 //! [this bug](https://github.com/libsdl-org/SDL/issues/986) for details.
 
-use crate::common::{validate_int, IntegerOrSdlError};
+use crate::common::{sdl_enum, validate_int, IntegerOrSdlError};
 use crate::get_error;
 use crate::pixels;
 use crate::rect::Point;
@@ -926,6 +926,40 @@ pub enum ScaleMode {
     Nearest = sdl3_sys::everything::SDL_ScaleMode::NEAREST.0,
     /// linear filtering. this is the default
     Linear = sdl3_sys::everything::SDL_ScaleMode::LINEAR.0,
+    /// nearest pixel sampling with improved scaling for pixel art. Needs SDL 3.4.
+    PixelArt = sdl3_sys::everything::SDL_ScaleMode::PIXELART.0,
+}
+
+sdl_enum! {
+    /// How content with a logical size is fitted to the output.
+    #[doc(alias = "SDL_RendererLogicalPresentation")]
+    #[non_exhaustive]
+    pub enum LogicalPresentation: sys::render::SDL_RendererLogicalPresentation {
+        /// No logical size is in effect.
+        #[default]
+        Disabled = DISABLED,
+        /// Stretch to the output resolution.
+        Stretch = STRETCH,
+        /// Fit the largest dimension and letterbox the other with the clear color.
+        Letterbox = LETTERBOX,
+        /// Fit the smallest dimension and let the other extend beyond the output.
+        Overscan = OVERSCAN,
+        /// Scale up by integer multiples to fit the output resolution.
+        IntegerScale = INTEGER_SCALE,
+    }
+}
+
+impl From<sys::render::SDL_RendererLogicalPresentation> for LogicalPresentation {
+    fn from(mode: sys::render::SDL_RendererLogicalPresentation) -> Self {
+        use sys::render::SDL_RendererLogicalPresentation;
+        match mode {
+            SDL_RendererLogicalPresentation::STRETCH => LogicalPresentation::Stretch,
+            SDL_RendererLogicalPresentation::LETTERBOX => LogicalPresentation::Letterbox,
+            SDL_RendererLogicalPresentation::OVERSCAN => LogicalPresentation::Overscan,
+            SDL_RendererLogicalPresentation::INTEGER_SCALE => LogicalPresentation::IntegerScale,
+            _ => LogicalPresentation::Disabled,
+        }
+    }
 }
 
 impl From<ScaleMode> for sdl3_sys::everything::SDL_ScaleMode {
@@ -933,6 +967,7 @@ impl From<ScaleMode> for sdl3_sys::everything::SDL_ScaleMode {
         match val {
             ScaleMode::Nearest => sdl3_sys::everything::SDL_ScaleMode::NEAREST,
             ScaleMode::Linear => sdl3_sys::everything::SDL_ScaleMode::LINEAR,
+            ScaleMode::PixelArt => sdl3_sys::everything::SDL_ScaleMode::PIXELART,
         }
     }
 }
@@ -944,6 +979,7 @@ impl TryFrom<sdl3_sys::everything::SDL_ScaleMode> for ScaleMode {
         Ok(match n {
             sdl3_sys::everything::SDL_ScaleMode::NEAREST => Self::Nearest,
             sdl3_sys::everything::SDL_ScaleMode::LINEAR => Self::Linear,
+            sdl3_sys::everything::SDL_ScaleMode::PIXELART => Self::PixelArt,
             _ => return Err(()),
         })
     }
@@ -1300,13 +1336,18 @@ impl<T: RenderTarget> Canvas<T> {
         &mut self,
         width: u32,
         height: u32,
-        mode: sys::render::SDL_RendererLogicalPresentation,
+        mode: LogicalPresentation,
     ) -> Result<(), IntegerOrSdlError> {
         use crate::common::IntegerOrSdlError::*;
         let width = validate_int(width, "width")?;
         let height = validate_int(height, "height")?;
         let result = unsafe {
-            sys::render::SDL_SetRenderLogicalPresentation(self.context.raw, width, height, mode)
+            sys::render::SDL_SetRenderLogicalPresentation(
+                self.context.raw,
+                width,
+                height,
+                mode.into(),
+            )
         };
         match result {
             true => Ok(()),
@@ -1316,7 +1357,7 @@ impl<T: RenderTarget> Canvas<T> {
 
     /// Gets device independent resolution for rendering.
     #[doc(alias = "SDL_GetRenderLogicalPresentation")]
-    pub fn logical_size(&self) -> (u32, u32, sys::render::SDL_RendererLogicalPresentation) {
+    pub fn logical_size(&self) -> (u32, u32, LogicalPresentation) {
         let mut width = 0;
         let mut height = 0;
         let mut mode: sys::render::SDL_RendererLogicalPresentation =
@@ -1331,7 +1372,7 @@ impl<T: RenderTarget> Canvas<T> {
             )
         };
 
-        (width as u32, height as u32, mode)
+        (width as u32, height as u32, mode.into())
     }
 
     /// Sets the drawing area for rendering on the current target.

@@ -48,3 +48,43 @@ impl error::Error for IntegerOrSdlError {
         }
     }
 }
+
+/// Defines an enum that mirrors an SDL one, with a conversion to the SDL type. The names of the SDL
+/// constants are kept as deprecated aliases, since these types used to be re-exports of SDL's.
+macro_rules! sdl_enum {
+    (
+        $(#[$attr:meta])*
+        pub enum $name:ident: $ll:path {
+            $(
+                $(#[$variant_attr:meta])*
+                $variant:ident = $old:ident,
+            )+
+        }
+    ) => {
+        $(#[$attr])*
+        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        pub enum $name {
+            $(
+                $(#[$variant_attr])*
+                $variant,
+            )+
+        }
+
+        impl $name {
+            $(
+                #[doc = concat!("Use [`", stringify!($name), "::", stringify!($variant), "`].")]
+                #[deprecated(note = "use the variant instead")]
+                pub const $old: Self = Self::$variant;
+            )+
+        }
+
+        impl From<$name> for $ll {
+            fn from(value: $name) -> Self {
+                match value {
+                    $($name::$variant => <$ll>::$old,)+
+                }
+            }
+        }
+    };
+}
+pub(crate) use sdl_enum;

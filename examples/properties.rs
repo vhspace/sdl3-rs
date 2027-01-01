@@ -129,11 +129,11 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
                 print!("Enumeration: {name} ");
                 if let Ok(thistype) = properties.get_type(name) {
                     match thistype {
-                        PropertyType::BOOLEAN => println!("boolean"),
-                        PropertyType::FLOAT => println!("float"),
-                        PropertyType::NUMBER => println!("number"),
-                        PropertyType::STRING => println!("string"),
-                        PropertyType::POINTER => println!("pointer"),
+                        PropertyType::Boolean => println!("boolean"),
+                        PropertyType::Float => println!("float"),
+                        PropertyType::Number => println!("number"),
+                        PropertyType::String => println!("string"),
+                        PropertyType::Pointer => println!("pointer"),
                         _ => println!("invalid"),
                     }
                 }

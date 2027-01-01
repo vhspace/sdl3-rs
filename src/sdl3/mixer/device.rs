@@ -2,10 +2,11 @@ use std::marker::PhantomData;
 use std::path::Path;
 use std::ptr;
 
+use crate::audio::{AudioDeviceID, AudioSpec};
 use crate::iostream::IOStream;
 use crate::properties::Properties;
 use crate::{get_error, Error};
-use sdl3_sys::audio::{SDL_AudioDeviceID, SDL_AudioSpec, SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK};
+use sdl3_sys::audio::{SDL_AudioSpec, SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK};
 use sdl3_sys::properties::SDL_PropertiesID;
 use sdl3_sys::stdinc::Sint64;
 
@@ -29,21 +30,23 @@ impl Mixer {
     ///
     /// Pass `None` for `spec` to let SDL choose the best format.
     #[doc(alias = "MIX_CreateMixerDevice")]
-    pub fn open_device(spec: Option<&SDL_AudioSpec>) -> Result<Mixer, Error> {
-        Self::open_device_id(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, spec)
+    pub fn open_device(spec: Option<&AudioSpec>) -> Result<Mixer, Error> {
+        Self::open_device_id(
+            AudioDeviceID::Device(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK),
+            spec,
+        )
     }
 
     /// Create a mixer that plays to a specific audio device.
     #[doc(alias = "MIX_CreateMixerDevice")]
     pub fn open_device_id(
-        device_id: SDL_AudioDeviceID,
-        spec: Option<&SDL_AudioSpec>,
+        device_id: AudioDeviceID,
+        spec: Option<&AudioSpec>,
     ) -> Result<Mixer, Error> {
         let context = MixerContext::new()?;
-        let spec_ptr = spec
-            .map(|s| s as *const SDL_AudioSpec)
-            .unwrap_or(ptr::null());
-        let raw = unsafe { sys::MIX_CreateMixerDevice(device_id, spec_ptr) };
+        let spec = spec.map(SDL_AudioSpec::from);
+        let spec_ptr = spec.as_ref().map_or(ptr::null(), ptr::from_ref);
+        let raw = unsafe { sys::MIX_CreateMixerDevice(device_id.id(), spec_ptr) };
         if raw.is_null() {
             Err(get_error())
         } else {
@@ -63,7 +66,7 @@ impl Mixer {
 
     /// Get the actual audio format in use by this mixer.
     #[doc(alias = "MIX_GetMixerFormat")]
-    pub fn format(&self) -> Result<SDL_AudioSpec, Error> {
+    pub fn format(&self) -> Result<AudioSpec, Error> {
         let mut spec = SDL_AudioSpec {
             format: sdl3_sys::audio::SDL_AudioFormat::default(),
             channels: 0,
@@ -71,7 +74,7 @@ impl Mixer {
         };
         let ok = unsafe { sys::MIX_GetMixerFormat(self.raw, &mut spec) };
         if ok {
-            Ok(spec)
+            Ok(AudioSpec::from(&spec))
         } else {
             Err(get_error())
         }
@@ -304,9 +307,11 @@ impl Mixer {
     /// The data is copied internally, so the slice does not need to outlive
     /// the returned `Audio`.
     #[doc(alias = "MIX_LoadRawAudio")]
-    pub fn load_raw_audio(&self, data: &[u8], spec: &SDL_AudioSpec) -> Result<Audio, Error> {
-        let raw =
-            unsafe { sys::MIX_LoadRawAudio(self.raw, data.as_ptr() as *const _, data.len(), spec) };
+    pub fn load_raw_audio(&self, data: &[u8], spec: &AudioSpec) -> Result<Audio, Error> {
+        let spec = spec.into();
+        let raw = unsafe {
+            sys::MIX_LoadRawAudio(self.raw, data.as_ptr() as *const _, data.len(), &spec)
+        };
         if raw.is_null() {
             Err(get_error())
         } else {
@@ -316,8 +321,9 @@ impl Mixer {
 
     /// Load raw PCM audio from an IOStream.
     #[doc(alias = "MIX_LoadRawAudio_IO")]
-    pub fn load_raw_audio_io(&self, io: &IOStream, spec: &SDL_AudioSpec) -> Result<Audio, Error> {
-        let raw = unsafe { sys::MIX_LoadRawAudio_IO(self.raw, io.raw(), spec, false) };
+    pub fn load_raw_audio_io(&self, io: &IOStream, spec: &AudioSpec) -> Result<Audio, Error> {
+        let spec = spec.into();
+        let raw = unsafe { sys::MIX_LoadRawAudio_IO(self.raw, io.raw(), &spec, false) };
         if raw.is_null() {
             Err(get_error())
         } else {
@@ -332,11 +338,10 @@ impl Mixer {
     /// Use `generate` to pull mixed audio into a buffer. Pass `None` for `spec`
     /// to let SDL choose the best format.
     #[doc(alias = "MIX_CreateMixer")]
-    pub fn create_memory(spec: Option<&SDL_AudioSpec>) -> Result<Mixer, Error> {
+    pub fn create_memory(spec: Option<&AudioSpec>) -> Result<Mixer, Error> {
         let context = MixerContext::new()?;
-        let spec_ptr = spec
-            .map(|s| s as *const SDL_AudioSpec)
-            .unwrap_or(ptr::null());
+        let spec = spec.map(SDL_AudioSpec::from);
+        let spec_ptr = spec.as_ref().map_or(ptr::null(), ptr::from_ref);
         let raw = unsafe { sys::MIX_CreateMixer(spec_ptr) };
         if raw.is_null() {
             Err(get_error())
@@ -374,5 +379,25 @@ pub struct MixerLock<'a> {
 impl Drop for MixerLock<'_> {
     fn drop(&mut self) {
         unsafe { sys::MIX_UnlockMixer(self.mixer.raw) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Mixer;
+    use crate::audio::{AudioFormat, AudioSpec};
+
+    #[test]
+    fn spec_reaches_sdl_and_back() {
+        let spec = AudioSpec::new(Some(22050), Some(1), Some(AudioFormat::f32_sys()));
+        let mixer = Mixer::create_memory(Some(&spec)).unwrap();
+        let format = mixer.format().unwrap();
+        assert_eq!(format.freq, Some(22050));
+        assert_eq!(format.channels, Some(1));
+        assert_eq!(format.format, Some(AudioFormat::f32_sys()));
+
+        let audio = mixer.load_raw_audio(&[0; 400], &spec).unwrap();
+        assert_eq!(audio.duration(), 100);
+        assert_eq!(audio.format().unwrap().freq, Some(22050));
     }
 }

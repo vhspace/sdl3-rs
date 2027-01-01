@@ -94,8 +94,8 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
             let color_targets = [
                 ColorTargetInfo::default()
                     .with_texture(&swapchain)
-                    .with_load_op(LoadOp::CLEAR)
-                    .with_store_op(StoreOp::STORE)
+                    .with_load_op(LoadOp::Clear)
+                    .with_store_op(StoreOp::Store)
                     .with_clear_color(Color::RGB(5, 3, 255)), //blue with small RG bias
             ];
             let render_pass = gpu.begin_render_pass(&command_buffer, &color_targets, None)?;

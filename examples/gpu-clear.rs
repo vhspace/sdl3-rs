@@ -44,8 +44,8 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
             let color_targets = [
                 sdl3::gpu::ColorTargetInfo::default()
                     .with_texture(&swapchain) // Use swapchain texture
-                    .with_load_op(sdl3::gpu::LoadOp::CLEAR) // Clear when load
-                    .with_store_op(sdl3::gpu::StoreOp::STORE) // Store back
+                    .with_load_op(sdl3::gpu::LoadOp::Clear) // Clear when load
+                    .with_store_op(sdl3::gpu::StoreOp::Store) // Store back
                     .with_clear_color(sdl3::pixels::Color::RGB(5, 3, 255)), //blue with small RG bias
             ];
             // Here we do all (none) of our drawing (clearing the screen)
