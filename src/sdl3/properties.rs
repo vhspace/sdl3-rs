@@ -9,6 +9,7 @@ use std::ffi::NulError;
 use std::fmt;
 use std::ptr;
 use std::str::Utf8Error;
+use std::sync::Arc;
 use sys::properties::SDL_PropertiesID;
 
 use crate::get_error;
@@ -50,10 +51,34 @@ impl error::Error for PropertiesError {
     }
 }
 
+/// Destroys the property set when the last [`Properties`] that owns it is dropped.
+struct Owner(SDL_PropertiesID);
+
+impl Drop for Owner {
+    fn drop(&mut self) {
+        unsafe { sys::properties::SDL_DestroyProperties(self.0) }
+    }
+}
+
+/// A handle to a set of SDL properties.
+///
+/// Cloning gives another handle to the same set, not a copy of it. Use [`Properties::copy`] to
+/// copy the values into another set. A set made with [`Properties::new`] or
+/// [`Properties::from_ll`] is destroyed when its last handle is dropped.
 #[derive(Clone)]
 pub struct Properties {
     internal: sys::properties::SDL_PropertiesID,
     constant: bool,
+    _owner: Option<Arc<Owner>>,
+}
+
+/// Unlocks the property set when dropped.
+struct LockGuard(SDL_PropertiesID);
+
+impl Drop for LockGuard {
+    fn drop(&mut self) {
+        unsafe { sys::properties::SDL_UnlockProperties(self.0) }
+    }
 }
 
 macro_rules! cstring {
@@ -158,10 +183,7 @@ impl Properties {
         if internal == 0 {
             Err(PropertiesError::SdlError(get_error()))
         } else {
-            Ok(Self {
-                internal,
-                constant: false,
-            })
+            Ok(Self::from_ll(internal))
         }
     }
 
@@ -169,17 +191,22 @@ impl Properties {
         self.internal
     }
 
+    /// Takes ownership of `props`, which is destroyed when the last clone of the returned value is
+    /// dropped. Call this only once for each ID.
     pub fn from_ll(props: SDL_PropertiesID) -> Self {
         Self {
             internal: props,
             constant: false,
+            _owner: Some(Arc::new(Owner(props))),
         }
     }
 
+    /// Wraps `props` without taking ownership, so it is never destroyed by the returned value.
     pub fn const_from_ll(props: SDL_PropertiesID) -> Self {
         Self {
             internal: props,
             constant: true,
+            _owner: None,
         }
     }
 
@@ -189,10 +216,7 @@ impl Properties {
         if internal == 0 {
             Err(PropertiesError::SdlError(get_error()))
         } else {
-            Ok(Self {
-                internal,
-                constant: true,
-            })
+            Ok(Self::const_from_ll(internal))
         }
     }
 
@@ -315,13 +339,13 @@ impl Properties {
     #[doc(alias = "SDL_GetPointerProperty")]
     pub fn with<T>(&mut self, name: &str, with: fn(&T)) -> Result<(), PropertiesError> {
         self.lock()?;
+        let _guard = LockGuard(self.internal);
         let pointer: *mut T = self.get(name, ptr::null_mut())?;
         if pointer.is_null() {
             return Err(PropertiesError::NullPointer);
         }
         let reference = unsafe { &mut *pointer };
         with(reference);
-        self.unlock();
         Ok(())
     }
 }
@@ -492,16 +516,6 @@ impl<T> Getter<*mut T> for Properties {
     }
 }
 
-impl Drop for Properties {
-    fn drop(&mut self) {
-        if !self.constant {
-            unsafe {
-                sys::properties::SDL_DestroyProperties(self.internal);
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::{Getter, Properties, Setter};
@@ -539,5 +553,42 @@ mod tests {
             vec![(Some("answer".to_owned()), expected_id, true, true)]
         );
         assert_eq!(props.get("answer", 0_i64).expect("get property"), 42);
+    }
+
+    #[test]
+    fn dropping_a_clone_keeps_the_set() {
+        let props = Properties::new().expect("create properties");
+        props.set("answer", 42_i64).expect("set property");
+
+        let clone = props.clone();
+        drop(props.clone());
+        assert_eq!(props.get("answer", 0_i64).expect("get property"), 42);
+
+        drop(props);
+        assert_eq!(clone.get("answer", 0_i64).expect("get property"), 42);
+
+        let id = clone.raw();
+        drop(clone);
+        let destroyed = Properties::const_from_ll(id);
+        assert_eq!(destroyed.get("answer", 0_i64).expect("get property"), 0);
+    }
+
+    #[test]
+    fn with_unlocks_when_the_property_is_missing() {
+        let mut props = Properties::new().expect("create properties");
+        assert!(props.with("missing", |_: &i32| {}).is_err());
+
+        // SDL's lock is recursive, so only another thread can tell that it is still held.
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let mut other = props.clone();
+        std::thread::spawn(move || {
+            let locked = other.lock().is_ok();
+            other.unlock();
+            let _ = sender.send(locked);
+        });
+        assert_eq!(
+            receiver.recv_timeout(std::time::Duration::from_secs(5)),
+            Ok(true)
+        );
     }
 }
