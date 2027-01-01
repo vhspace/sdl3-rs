@@ -71,12 +71,12 @@ unsafe extern "C" fn enumerate(
     props: SDL_PropertiesID,
     name: *const c_char,
 ) {
-    let properties: &Properties = std::mem::transmute(&props);
+    let properties = Properties::const_from_ll(props);
     let callback_ptr = userdata as *mut EnumerateCallback;
     let name = CStr::from_ptr(name);
     match name.to_str() {
-        Ok(name) => (*callback_ptr)(properties, Ok(name)),
-        Err(error) => (*callback_ptr)(properties, Err(PropertiesError::StringError(error))),
+        Ok(name) => (*callback_ptr)(&properties, Ok(name)),
+        Err(error) => (*callback_ptr)(&properties, Err(PropertiesError::StringError(error))),
     }
 }
 
@@ -499,5 +499,45 @@ impl Drop for Properties {
                 sys::properties::SDL_DestroyProperties(self.internal);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Getter, Properties, Setter};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    #[test]
+    fn enumerate_passes_valid_const_properties() {
+        let props = Properties::new().expect("create properties");
+        props.set("answer", 42_i64).expect("set property");
+        let expected_id = props.raw();
+
+        let recorded = Rc::new(RefCell::new(Vec::new()));
+        let recorded_cb = Rc::clone(&recorded);
+
+        props
+            .enumerate(Box::new(move |cb_props, name| {
+                let name = name.ok().map(str::to_owned);
+                let id = cb_props.raw();
+                let constant = cb_props.constant;
+
+                // Cloning and dropping inside the callback must not destroy the underlying set.
+                let cloned = cb_props.clone();
+                let cloned_constant = cloned.constant;
+                drop(cloned);
+
+                if let Ok(mut entries) = recorded_cb.try_borrow_mut() {
+                    entries.push((name, id, constant, cloned_constant));
+                }
+            }))
+            .expect("enumerate properties");
+
+        assert_eq!(
+            *recorded.borrow(),
+            vec![(Some("answer".to_owned()), expected_id, true, true)]
+        );
+        assert_eq!(props.get("answer", 0_i64).expect("get property"), 42);
     }
 }

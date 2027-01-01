@@ -7,7 +7,6 @@ use crate::video;
 use crate::Error;
 use crate::EventPump;
 use std::convert::TryInto;
-use std::mem::transmute;
 use sys::mouse::{
     SDL_GetWindowRelativeMouseMode, SDL_MouseWheelDirection, SDL_SetWindowRelativeMouseMode,
 };
@@ -116,7 +115,8 @@ impl Cursor {
     #[doc(alias = "SDL_CreateSystemCursor")]
     pub fn from_system(cursor: SystemCursor) -> Result<Cursor, Error> {
         unsafe {
-            let raw = sys::mouse::SDL_CreateSystemCursor(transmute(cursor as u32));
+            let raw =
+                sys::mouse::SDL_CreateSystemCursor(sys::mouse::SDL_SystemCursor(cursor as i32));
 
             if raw.is_null() {
                 Err(get_error())
