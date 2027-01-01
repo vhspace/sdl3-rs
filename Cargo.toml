@@ -14,6 +14,7 @@ authors = [
 keywords = ["graphics", "engine", "cross-platform", "input", "audio"]
 categories = ["rendering", "api-bindings", "game-engines", "multimedia"]
 readme = "README.md"
+exclude = ["assets/screenshots"]
 resolver = "2"
 edition = "2021"
 rust-version = "1.85"
