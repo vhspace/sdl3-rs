@@ -15,13 +15,12 @@ struct AppState {
 }
 
 impl AppState {
-    fn new(sdl_context: &Sdl) -> Result<Self, String> {
+    fn new(sdl_context: &Sdl) -> Result<Self, Box<dyn std::error::Error>> {
         let video_subsystem = sdl_context.video().unwrap();
         let window = video_subsystem
             .window("Example Renderer Rectangles", WINDOW_WIDTH, WINDOW_HEIGHT)
             .position_centered()
-            .build()
-            .map_err(|e| e.to_string())?;
+            .build()?;
 
         let canvas = window.into_canvas();
 
@@ -109,7 +108,7 @@ impl AppState {
     }
 }
 
-fn main() -> Result<(), String> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let sdl_context = sdl3::init().unwrap();
     let mut app_state = AppState::new(&sdl_context)?;
     let mut event_pump = sdl_context.event_pump().unwrap();

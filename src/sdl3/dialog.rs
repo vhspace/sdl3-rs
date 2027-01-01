@@ -491,14 +491,13 @@ mod tests {
     use super::*;
     use std::sync::mpsc;
 
-    type Outcome = (Result<Vec<PathBuf>, String>, Option<String>);
+    type Outcome = (Result<Vec<PathBuf>, DialogError>, Option<String>);
 
     /// Builds callback data the way the show_* functions do and runs the C
     /// trampoline on it, returning what the Rust callback received.
     fn run(files: &[&str], filter: c_int) -> Outcome {
         let (tx, rx) = mpsc::channel();
         let callback: DialogCallback = Box::new(move |result, filter| {
-            let result = result.map_err(|e| e.to_string());
             tx.send((result, filter.map(|f| f.name.to_owned())))
                 .unwrap();
         });
@@ -530,7 +529,7 @@ mod tests {
     #[test]
     fn empty_list_is_canceled() {
         let (result, filter) = run(&[], -1);
-        assert_eq!(result.unwrap_err(), "Canceled");
+        assert_eq!(result.unwrap_err().to_string(), "Canceled");
         assert_eq!(filter, None);
     }
 

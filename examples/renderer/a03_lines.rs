@@ -10,7 +10,7 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(sdl: &Sdl) -> Result<AppState, String> {
+    pub fn new(sdl: &Sdl) -> Result<AppState, Box<dyn std::error::Error>> {
         // Initialize SDL
         let video_subsystem = sdl.video().unwrap();
 
@@ -18,8 +18,7 @@ impl AppState {
         let window = video_subsystem
             .window("Example Renderer Lines", 640, 480)
             .position_centered()
-            .build()
-            .map_err(|e| e.to_string())?;
+            .build()?;
 
         let canvas = window.into_canvas();
 

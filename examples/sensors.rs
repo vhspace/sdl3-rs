@@ -2,13 +2,11 @@ use std::time::{Duration, Instant};
 
 use sdl3::{event::Event, sensor::SensorType};
 
-fn main() -> Result<(), String> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let sdl_context = sdl3::init().unwrap();
     let game_controller_subsystem = sdl_context.gamepad().unwrap();
 
-    let available = game_controller_subsystem
-        .gamepads()
-        .map_err(|e| format!("can't enumerate joysticks: {}", e))?;
+    let available = game_controller_subsystem.gamepads()?;
 
     println!("{} joysticks available", available.len());
 
@@ -41,27 +39,19 @@ fn main() -> Result<(), String> {
 
     unsafe {
         if !controller.has_sensor(SensorType::Accelerometer) {
-            return Err(format!(
-                "{:?} doesn't support the accelerometer",
-                controller.name()
-            ));
+            return Err(
+                format!("{:?} doesn't support the accelerometer", controller.name()).into(),
+            );
         }
     }
     unsafe {
         if !controller.has_sensor(SensorType::Gyroscope) {
-            return Err(format!(
-                "{:?} doesn't support the gyroscope",
-                controller.name()
-            ));
+            return Err(format!("{:?} doesn't support the gyroscope", controller.name()).into());
         }
     }
 
-    controller
-        .sensor_set_enabled(SensorType::Accelerometer, true)
-        .map_err(|e| format!("error enabling accelerometer: {}", e))?;
-    controller
-        .sensor_set_enabled(SensorType::Gyroscope, true)
-        .map_err(|e| format!("error enabling gyroscope: {}", e))?;
+    controller.sensor_set_enabled(SensorType::Accelerometer, true)?;
+    controller.sensor_set_enabled(SensorType::Gyroscope, true)?;
     let mut now = Instant::now();
     for event in sdl_context.event_pump().unwrap().wait_iter() {
         if now.elapsed() > Duration::from_secs(1) {
@@ -70,12 +60,8 @@ fn main() -> Result<(), String> {
             let mut gyro_data = [0f32; 3];
             let mut accel_data = [0f32; 3];
 
-            controller
-                .sensor_get_data(SensorType::Gyroscope, &mut gyro_data)
-                .map_err(|e| format!("error getting gyro data: {}", e))?;
-            controller
-                .sensor_get_data(SensorType::Accelerometer, &mut accel_data)
-                .map_err(|e| format!("error getting accel data: {}", e))?;
+            controller.sensor_get_data(SensorType::Gyroscope, &mut gyro_data)?;
+            controller.sensor_get_data(SensorType::Accelerometer, &mut accel_data)?;
 
             println!("gyro: {:?}, accel: {:?}", gyro_data, accel_data);
         }

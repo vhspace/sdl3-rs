@@ -19,20 +19,19 @@ struct AppState {
 }
 
 impl AppState {
-    fn new(sdl_context: &Sdl) -> Result<Self, String> {
+    fn new(sdl_context: &Sdl) -> Result<Self, Box<dyn std::error::Error>> {
         let video_subsystem = sdl_context.video().unwrap();
         let window = video_subsystem
             .window("Example Renderer Textures", WINDOW_WIDTH, WINDOW_HEIGHT)
             .position_centered()
-            .build()
-            .map_err(|e| e.to_string())?;
+            .build()?;
 
         let canvas = window.into_canvas();
 
         // let base_path = sdl3::filesystem::get_base_path().map_err(|e| format!("{:?}", e))?;
         // let bmp_path = format!("{:?}../../assets/thumbnail.png", base_path);
         let bmp_path = Path::new("./assets/sample640_426.bmp");
-        let surface = sdl3::surface::Surface::load_bmp(bmp_path).map_err(|e| e.to_string())?;
+        let surface = sdl3::surface::Surface::load_bmp(bmp_path)?;
 
         let texture_width = surface.width();
         let texture_height = surface.height();
@@ -41,9 +40,7 @@ impl AppState {
         let texture_creator = canvas.texture_creator();
 
         // Now, use it to create the texture. This will not drop the temporary value.
-        let texture = texture_creator
-            .create_texture_from_surface(surface)
-            .map_err(|e| e.to_string())?;
+        let texture = texture_creator.create_texture_from_surface(surface)?;
 
         Ok(Self {
             canvas,
@@ -105,7 +102,7 @@ impl AppState {
     }
 }
 
-fn main() -> Result<(), String> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let sdl_context = sdl3::init().unwrap();
     let mut app_state = AppState::new(&sdl_context)?;
     let mut event_pump = sdl_context.event_pump().unwrap();
