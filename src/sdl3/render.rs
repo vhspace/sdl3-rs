@@ -41,7 +41,7 @@ use std::fmt;
 #[cfg(not(feature = "unsafe_textures"))]
 use std::marker::PhantomData;
 use std::mem;
-use std::mem::{transmute, MaybeUninit};
+use std::mem::MaybeUninit;
 use std::ops::Deref;
 use std::ptr;
 use std::rc::Rc;
@@ -50,10 +50,13 @@ use std::sync::Arc;
 use sys::blendmode::SDL_BlendMode;
 use sys::everything::SDL_PropertiesID;
 use sys::render::{SDL_GetTextureProperties, SDL_TextureAccess};
-use sys::surface::{SDL_FLIP_HORIZONTAL, SDL_FLIP_NONE, SDL_FLIP_VERTICAL};
+use sys::surface::{
+    SDL_FLIP_HORIZONTAL, SDL_FLIP_HORIZONTAL_AND_VERTICAL, SDL_FLIP_NONE, SDL_FLIP_VERTICAL,
+};
 
 /// Possible errors returned by targeting a `Canvas` to render to a `Texture`
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum TargetRenderError {
     SdlError(Error),
 }
@@ -78,6 +81,7 @@ impl error::Error for TargetRenderError {
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum TextureAccess {
     Static = sys::render::SDL_TEXTUREACCESS_STATIC.0,
     Streaming = sys::render::SDL_TEXTUREACCESS_STREAMING.0,
@@ -248,6 +252,7 @@ pub struct RendererInfo {
 /// Blend mode for `Canvas`, `Texture` or `Surface`.
 #[repr(i32)]
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[non_exhaustive]
 pub enum BlendMode {
     /// no blending (replace destination with source).
     None = sys::blendmode::SDL_BLENDMODE_NONE.0 as i32,
@@ -836,6 +841,7 @@ pub fn create_renderer(
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum TextureValueError {
     WidthOverflows(u32),
     HeightOverflows(u32),
@@ -914,6 +920,7 @@ fn ll_create_texture(
 
 #[repr(i32)]
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[non_exhaustive]
 pub enum ScaleMode {
     /// nearest pixel sampling.
     Nearest = sdl3_sys::everything::SDL_ScaleMode::NEAREST.0,
@@ -1657,16 +1664,11 @@ impl<T: RenderTarget> Canvas<T> {
         R2: Into<Option<FRect>>,
         P: Into<Option<FPoint>>,
     {
-        let flip = unsafe {
-            match (flip_horizontal, flip_vertical) {
-                (false, false) => SDL_FLIP_NONE,
-                (true, false) => SDL_FLIP_HORIZONTAL,
-                (false, true) => SDL_FLIP_VERTICAL,
-                (true, true) => transmute::<u32, sys::surface::SDL_FlipMode>(
-                    transmute::<sys::surface::SDL_FlipMode, u32>(SDL_FLIP_HORIZONTAL)
-                        | transmute::<sys::surface::SDL_FlipMode, u32>(SDL_FLIP_VERTICAL),
-                ),
-            }
+        let flip = match (flip_horizontal, flip_vertical) {
+            (false, false) => SDL_FLIP_NONE,
+            (true, false) => SDL_FLIP_HORIZONTAL,
+            (false, true) => SDL_FLIP_VERTICAL,
+            (true, true) => SDL_FLIP_HORIZONTAL_AND_VERTICAL,
         };
 
         let src = src.into().map(|rect| rect.to_ll());
@@ -2237,6 +2239,7 @@ impl Texture {
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum UpdateTextureError {
     PitchOverflows(usize),
     PitchMustBeMultipleOfTwoForFormat(usize, PixelFormat),
@@ -2305,6 +2308,7 @@ impl error::Error for UpdateTextureError {
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum UpdateTextureYUVError {
     PitchOverflows {
         plane: &'static str,

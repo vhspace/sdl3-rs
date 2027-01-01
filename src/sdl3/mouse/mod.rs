@@ -7,7 +7,6 @@ use crate::video;
 use crate::Error;
 use crate::EventPump;
 use std::convert::TryInto;
-use std::mem::transmute;
 use sys::mouse::{
     SDL_GetWindowRelativeMouseMode, SDL_MouseWheelDirection, SDL_SetWindowRelativeMouseMode,
 };
@@ -18,6 +17,7 @@ pub use self::relative::RelativeMouseState;
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum SystemCursor {
     Arrow = sys::mouse::SDL_SYSTEM_CURSOR_DEFAULT.0 as u32,
     IBeam = sys::mouse::SDL_SYSTEM_CURSOR_TEXT.0 as u32,
@@ -115,7 +115,8 @@ impl Cursor {
     #[doc(alias = "SDL_CreateSystemCursor")]
     pub fn from_system(cursor: SystemCursor) -> Result<Cursor, Error> {
         unsafe {
-            let raw = sys::mouse::SDL_CreateSystemCursor(transmute(cursor as u32));
+            let raw =
+                sys::mouse::SDL_CreateSystemCursor(sys::mouse::SDL_SystemCursor(cursor as i32));
 
             if raw.is_null() {
                 Err(get_error())
@@ -198,6 +199,7 @@ impl From<SDL_MouseWheelDirection> for MouseWheelDirection {
 
 #[repr(u8)]
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[non_exhaustive]
 pub enum MouseButton {
     Unknown = 0,
     Left = sys::mouse::SDL_BUTTON_LEFT as u8,

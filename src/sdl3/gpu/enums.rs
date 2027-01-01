@@ -27,6 +27,7 @@ pub type StoreOp = sys::gpu::SDL_GPUStoreOp;
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum TextureFormat {
     #[default]
     Invalid = sys::gpu::SDL_GPU_TEXTUREFORMAT_INVALID.0 as u32,
@@ -145,13 +146,116 @@ impl TextureFormat {
 
     /// Maps a raw SDL texture format to the enum, returning `Invalid` for
     /// values this version of the bindings does not know about.
+    #[allow(non_upper_case_globals)]
     pub(crate) fn from_raw(raw: sys::gpu::SDL_GPUTextureFormat) -> Self {
-        if (0..=Self::Astc12x12Float as i32).contains(&raw.0) {
-            // Safety: SDL's texture formats are contiguous from INVALID (0) to
-            // ASTC_12x12_FLOAT, and every one of them has a variant here.
-            unsafe { std::mem::transmute::<u32, Self>(raw.0 as u32) }
-        } else {
-            Self::Invalid
+        use sys::gpu::*;
+        match raw {
+            SDL_GPU_TEXTUREFORMAT_INVALID => Self::Invalid,
+            SDL_GPU_TEXTUREFORMAT_A8_UNORM => Self::A8Unorm,
+            SDL_GPU_TEXTUREFORMAT_R8_UNORM => Self::R8Unorm,
+            SDL_GPU_TEXTUREFORMAT_R8G8_UNORM => Self::R8g8Unorm,
+            SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM => Self::R8g8b8a8Unorm,
+            SDL_GPU_TEXTUREFORMAT_R16_UNORM => Self::R16Unorm,
+            SDL_GPU_TEXTUREFORMAT_R16G16_UNORM => Self::R16g16Unorm,
+            SDL_GPU_TEXTUREFORMAT_R16G16B16A16_UNORM => Self::R16g16b16a16Unorm,
+            SDL_GPU_TEXTUREFORMAT_R10G10B10A2_UNORM => Self::R10g10b10a2Unorm,
+            SDL_GPU_TEXTUREFORMAT_B5G6R5_UNORM => Self::B5g6r5Unorm,
+            SDL_GPU_TEXTUREFORMAT_B5G5R5A1_UNORM => Self::B5g5r5a1Unorm,
+            SDL_GPU_TEXTUREFORMAT_B4G4R4A4_UNORM => Self::B4g4r4a4Unorm,
+            SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM => Self::B8g8r8a8Unorm,
+            SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM => Self::Bc1RgbaUnorm,
+            SDL_GPU_TEXTUREFORMAT_BC2_RGBA_UNORM => Self::Bc2RgbaUnorm,
+            SDL_GPU_TEXTUREFORMAT_BC3_RGBA_UNORM => Self::Bc3RgbaUnorm,
+            SDL_GPU_TEXTUREFORMAT_BC4_R_UNORM => Self::Bc4RUnorm,
+            SDL_GPU_TEXTUREFORMAT_BC5_RG_UNORM => Self::Bc5RgUnorm,
+            SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM => Self::Bc7RgbaUnorm,
+            SDL_GPU_TEXTUREFORMAT_BC6H_RGB_FLOAT => Self::Bc6hRgbFloat,
+            SDL_GPU_TEXTUREFORMAT_BC6H_RGB_UFLOAT => Self::Bc6hRgbUfloat,
+            SDL_GPU_TEXTUREFORMAT_R8_SNORM => Self::R8Snorm,
+            SDL_GPU_TEXTUREFORMAT_R8G8_SNORM => Self::R8g8Snorm,
+            SDL_GPU_TEXTUREFORMAT_R8G8B8A8_SNORM => Self::R8g8b8a8Snorm,
+            SDL_GPU_TEXTUREFORMAT_R16_SNORM => Self::R16Snorm,
+            SDL_GPU_TEXTUREFORMAT_R16G16_SNORM => Self::R16g16Snorm,
+            SDL_GPU_TEXTUREFORMAT_R16G16B16A16_SNORM => Self::R16g16b16a16Snorm,
+            SDL_GPU_TEXTUREFORMAT_R16_FLOAT => Self::R16Float,
+            SDL_GPU_TEXTUREFORMAT_R16G16_FLOAT => Self::R16g16Float,
+            SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT => Self::R16g16b16a16Float,
+            SDL_GPU_TEXTUREFORMAT_R32_FLOAT => Self::R32Float,
+            SDL_GPU_TEXTUREFORMAT_R32G32_FLOAT => Self::R32g32Float,
+            SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT => Self::R32g32b32a32Float,
+            SDL_GPU_TEXTUREFORMAT_R11G11B10_UFLOAT => Self::R11g11b10Ufloat,
+            SDL_GPU_TEXTUREFORMAT_R8_UINT => Self::R8Uint,
+            SDL_GPU_TEXTUREFORMAT_R8G8_UINT => Self::R8g8Uint,
+            SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UINT => Self::R8g8b8a8Uint,
+            SDL_GPU_TEXTUREFORMAT_R16_UINT => Self::R16Uint,
+            SDL_GPU_TEXTUREFORMAT_R16G16_UINT => Self::R16g16Uint,
+            SDL_GPU_TEXTUREFORMAT_R16G16B16A16_UINT => Self::R16g16b16a16Uint,
+            SDL_GPU_TEXTUREFORMAT_R32_UINT => Self::R32Uint,
+            SDL_GPU_TEXTUREFORMAT_R32G32_UINT => Self::R32g32Uint,
+            SDL_GPU_TEXTUREFORMAT_R32G32B32A32_UINT => Self::R32g32b32a32Uint,
+            SDL_GPU_TEXTUREFORMAT_R8_INT => Self::R8Int,
+            SDL_GPU_TEXTUREFORMAT_R8G8_INT => Self::R8g8Int,
+            SDL_GPU_TEXTUREFORMAT_R8G8B8A8_INT => Self::R8g8b8a8Int,
+            SDL_GPU_TEXTUREFORMAT_R16_INT => Self::R16Int,
+            SDL_GPU_TEXTUREFORMAT_R16G16_INT => Self::R16g16Int,
+            SDL_GPU_TEXTUREFORMAT_R16G16B16A16_INT => Self::R16g16b16a16Int,
+            SDL_GPU_TEXTUREFORMAT_R32_INT => Self::R32Int,
+            SDL_GPU_TEXTUREFORMAT_R32G32_INT => Self::R32g32Int,
+            SDL_GPU_TEXTUREFORMAT_R32G32B32A32_INT => Self::R32g32b32a32Int,
+            SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB => Self::R8g8b8a8UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM_SRGB => Self::B8g8r8a8UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM_SRGB => Self::Bc1RgbaUnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_BC2_RGBA_UNORM_SRGB => Self::Bc2RgbaUnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_BC3_RGBA_UNORM_SRGB => Self::Bc3RgbaUnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM_SRGB => Self::Bc7RgbaUnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_D16_UNORM => Self::D16Unorm,
+            SDL_GPU_TEXTUREFORMAT_D24_UNORM => Self::D24Unorm,
+            SDL_GPU_TEXTUREFORMAT_D32_FLOAT => Self::D32Float,
+            SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT => Self::D24UnormS8Uint,
+            SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT => Self::D32FloatS8Uint,
+            SDL_GPU_TEXTUREFORMAT_ASTC_4x4_UNORM => Self::Astc4x4Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_5x4_UNORM => Self::Astc5x4Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_5x5_UNORM => Self::Astc5x5Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_6x5_UNORM => Self::Astc6x5Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_6x6_UNORM => Self::Astc6x6Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_8x5_UNORM => Self::Astc8x5Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_8x6_UNORM => Self::Astc8x6Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_8x8_UNORM => Self::Astc8x8Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x5_UNORM => Self::Astc10x5Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x6_UNORM => Self::Astc10x6Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x8_UNORM => Self::Astc10x8Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x10_UNORM => Self::Astc10x10Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_12x10_UNORM => Self::Astc12x10Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_12x12_UNORM => Self::Astc12x12Unorm,
+            SDL_GPU_TEXTUREFORMAT_ASTC_4x4_UNORM_SRGB => Self::Astc4x4UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_5x4_UNORM_SRGB => Self::Astc5x4UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_5x5_UNORM_SRGB => Self::Astc5x5UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_6x5_UNORM_SRGB => Self::Astc6x5UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_6x6_UNORM_SRGB => Self::Astc6x6UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_8x5_UNORM_SRGB => Self::Astc8x5UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_8x6_UNORM_SRGB => Self::Astc8x6UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_8x8_UNORM_SRGB => Self::Astc8x8UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x5_UNORM_SRGB => Self::Astc10x5UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x6_UNORM_SRGB => Self::Astc10x6UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x8_UNORM_SRGB => Self::Astc10x8UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x10_UNORM_SRGB => Self::Astc10x10UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_12x10_UNORM_SRGB => Self::Astc12x10UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_12x12_UNORM_SRGB => Self::Astc12x12UnormSrgb,
+            SDL_GPU_TEXTUREFORMAT_ASTC_4x4_FLOAT => Self::Astc4x4Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_5x4_FLOAT => Self::Astc5x4Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_5x5_FLOAT => Self::Astc5x5Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_6x5_FLOAT => Self::Astc6x5Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_6x6_FLOAT => Self::Astc6x6Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_8x5_FLOAT => Self::Astc8x5Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_8x6_FLOAT => Self::Astc8x6Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_8x8_FLOAT => Self::Astc8x8Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x5_FLOAT => Self::Astc10x5Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x6_FLOAT => Self::Astc10x6Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x8_FLOAT => Self::Astc10x8Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_10x10_FLOAT => Self::Astc10x10Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_12x10_FLOAT => Self::Astc12x10Float,
+            SDL_GPU_TEXTUREFORMAT_ASTC_12x12_FLOAT => Self::Astc12x12Float,
+            _ => Self::Invalid,
         }
     }
 }
@@ -215,6 +319,7 @@ impl fmt::Debug for TextureUsage {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum ShaderStage {
     #[default]
     Vertex = sys::gpu::SDL_GPU_SHADERSTAGE_VERTEX.0 as u32,
@@ -223,6 +328,7 @@ pub enum ShaderStage {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum PrimitiveType {
     #[default]
     TriangleList = sys::gpu::SDL_GPU_PRIMITIVETYPE_TRIANGLELIST.0 as u32,
@@ -274,6 +380,7 @@ pub enum CompareOp {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum StencilOp {
     #[default]
     Invalid = sys::gpu::SDL_GPUStencilOp::INVALID.0 as u32,
@@ -289,6 +396,7 @@ pub enum StencilOp {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum TextureType {
     #[default]
     _2D = sys::gpu::SDL_GPUTextureType::_2D.0 as u32,
@@ -300,6 +408,7 @@ pub enum TextureType {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum SampleCount {
     #[default]
     NoMultiSampling = sys::gpu::SDL_GPUSampleCount::_1.0 as u32,
@@ -310,6 +419,7 @@ pub enum SampleCount {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum VertexElementFormat {
     #[default]
     Invalid = sys::gpu::SDL_GPUVertexElementFormat::INVALID.0 as u32,
@@ -347,6 +457,7 @@ pub enum VertexElementFormat {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum Filter {
     #[default]
     Nearest = sys::gpu::SDL_GPUFilter::NEAREST.0 as u32,
@@ -355,6 +466,7 @@ pub enum Filter {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum SamplerMipmapMode {
     #[default]
     Nearest = sys::gpu::SDL_GPUSamplerMipmapMode::NEAREST.0 as u32,
@@ -363,6 +475,7 @@ pub enum SamplerMipmapMode {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum SamplerAddressMode {
     #[default]
     Repeat = sys::gpu::SDL_GPUSamplerAddressMode::REPEAT.0 as u32,
@@ -405,6 +518,7 @@ pub type TransferBufferUsage = sys::gpu::SDL_GPUTransferBufferUsage;
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum BlendFactor {
     #[default]
     Invalid = SDL_GPUBlendFactor::INVALID.0 as u32,
@@ -425,6 +539,7 @@ pub enum BlendFactor {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum BlendOp {
     #[default]
     Invalid = SDL_GPUBlendOp::INVALID.0 as u32,
@@ -455,6 +570,7 @@ impl fmt::Debug for ColorComponentFlags {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum PresentMode {
     #[default]
     Vsync = sys::gpu::SDL_GPU_PRESENTMODE_VSYNC.0 as u32,
@@ -464,6 +580,7 @@ pub enum PresentMode {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum SwapchainComposition {
     #[default]
     Sdr = sys::gpu::SDL_GPU_SWAPCHAINCOMPOSITION_SDR.0 as u32,
@@ -486,6 +603,14 @@ mod tests {
         assert!(TextureFormat::from_raw(negative) == TextureFormat::Invalid);
         let last = sys::gpu::SDL_GPU_TEXTUREFORMAT_ASTC_12x12_FLOAT;
         assert!(TextureFormat::from_raw(last) == TextureFormat::Astc12x12Float);
+    }
+
+    #[test]
+    fn texture_format_from_raw_round_trips_all_variants() {
+        for raw in 0..=TextureFormat::Astc12x12Float as i32 {
+            let parsed = TextureFormat::from_raw(sys::gpu::SDL_GPUTextureFormat(raw));
+            assert_eq!(parsed as i32, raw);
+        }
     }
 
     #[test]

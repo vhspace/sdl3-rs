@@ -9,7 +9,7 @@ use crate::{
     rect::Rect,
     Error,
 };
-use std::{marker::PhantomData, sync::Arc};
+use std::{cell::Cell, marker::PhantomData, sync::Arc};
 use sys::gpu::{
     SDL_AcquireGPUSwapchainTexture, SDL_BindGPUFragmentSamplers, SDL_BindGPUIndexBuffer,
     SDL_BindGPUVertexBuffers, SDL_BindGPUVertexSamplers, SDL_DrawGPUIndexedPrimitives,
@@ -58,15 +58,63 @@ impl Fence {
     }
 }
 
+/// The pass that a command buffer is currently recording.
+#[derive(Clone, Copy)]
+enum ActivePass {
+    Render(*mut SDL_GPURenderPass),
+    Copy(*mut SDL_GPUCopyPass),
+    Compute(*mut SDL_GPUComputePass),
+}
+
+/// Records GPU work, and hands it to the GPU with [`submit`](Self::submit).
+///
+/// Only one pass can be in progress at a time. Passes borrow the command
+/// buffer, so it can't be submitted before they have ended:
+///
+/// ```compile_fail,E0505
+/// # use sdl3::gpu::Device;
+/// # fn f(device: &Device) -> Result<(), sdl3::Error> {
+/// let command_buffer = device.acquire_command_buffer()?;
+/// let copy_pass = device.begin_copy_pass(&command_buffer)?;
+/// command_buffer.submit()?;
+/// device.end_copy_pass(copy_pass);
+/// # Ok(())
+/// # }
+/// ```
 pub struct CommandBuffer {
     pub(super) inner: *mut SDL_GPUCommandBuffer,
+    // SDL only checks for overlapping passes when the device is in debug mode.
+    active_pass: Cell<Option<ActivePass>>,
     _device: Device, // keeps the device, which frees its command buffers, alive
 }
 impl CommandBuffer {
     pub(super) fn new(inner: *mut SDL_GPUCommandBuffer, device: Device) -> Self {
         Self {
             inner,
+            active_pass: Cell::new(None),
             _device: device,
+        }
+    }
+
+    pub(super) fn check_no_active_pass(&self) -> Result<(), Error> {
+        if self.active_pass.get().is_some() {
+            Err(Error(
+                "another pass is still in progress on this command buffer".to_owned(),
+            ))
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Ends the pass in progress, if there is one.
+    fn end_active_pass(&self) {
+        // SAFETY: the pointer came from the matching SDL_BeginGPU*Pass call on
+        // this command buffer, and `take` makes sure it's only ended once.
+        match self.active_pass.take() {
+            Some(ActivePass::Render(pass)) => unsafe { sys::gpu::SDL_EndGPURenderPass(pass) },
+            Some(ActivePass::Copy(pass)) => unsafe { sys::gpu::SDL_EndGPUCopyPass(pass) },
+            Some(ActivePass::Compute(pass)) => unsafe { sys::gpu::SDL_EndGPUComputePass(pass) },
+            None => {}
         }
     }
 
@@ -116,6 +164,7 @@ impl CommandBuffer {
         &'a self,
         w: &crate::video::Window,
     ) -> Result<Option<Texture<'a>>, Error> {
+        self.check_no_active_pass()?;
         let mut swapchain = std::ptr::null_mut();
         let mut width = 0;
         let mut height = 0;
@@ -163,6 +212,7 @@ impl CommandBuffer {
         &'a self,
         w: &crate::video::Window,
     ) -> Result<Option<Texture<'a>>, Error> {
+        self.check_no_active_pass()?;
         let mut swapchain = std::ptr::null_mut();
         let mut width = 0;
         let mut height = 0;
@@ -186,8 +236,16 @@ impl CommandBuffer {
         }
     }
 
+    /// # Panics
+    ///
+    /// If a pass is in progress on this command buffer.
     #[doc(alias = "SDL_BlitGPUTexture")]
+    #[track_caller]
     pub fn blit_texture(&self, blit_info: BlitInfo) {
+        assert!(
+            self.active_pass.get().is_none(),
+            "can't blit while a pass is in progress"
+        );
         unsafe {
             sys::gpu::SDL_BlitGPUTexture(self.inner, &blit_info.inner);
         }
@@ -195,6 +253,8 @@ impl CommandBuffer {
 
     #[doc(alias = "SDL_SubmitGPUCommandBuffer")]
     pub fn submit(self) -> Result<(), Error> {
+        // A pass that was leaked with `mem::forget` is still in progress.
+        self.end_active_pass();
         if unsafe { sys::gpu::SDL_SubmitGPUCommandBuffer(self.inner) } {
             Ok(())
         } else {
@@ -204,6 +264,8 @@ impl CommandBuffer {
 
     #[doc(alias = "SDL_SubmitGPUCommandBufferAndAcquireFence")]
     pub fn submit_and_acquire_fence(self, device: &Device) -> Result<Fence, Error> {
+        // A pass that was leaked with `mem::forget` is still in progress.
+        self.end_active_pass();
         let fence_raw = unsafe { sys::gpu::SDL_SubmitGPUCommandBufferAndAcquireFence(self.inner) };
         if fence_raw.is_null() {
             Err(get_error())
@@ -214,6 +276,8 @@ impl CommandBuffer {
 
     #[doc(alias = "SDL_CancelGPUCommandBuffer")]
     pub fn cancel(self) {
+        // A pass that was leaked with `mem::forget` is still in progress.
+        self.end_active_pass();
         unsafe {
             sys::gpu::SDL_CancelGPUCommandBuffer(self.inner);
         }
@@ -428,10 +492,31 @@ impl<'a> BlitInfo<'a> {
     }
 }
 
-pub struct RenderPass {
+/// Records draw calls. Created by [`Device::begin_render_pass`].
+///
+/// The pass ends when this is dropped.
+pub struct RenderPass<'c> {
     pub(super) inner: *mut SDL_GPURenderPass,
+    command_buffer: &'c CommandBuffer,
 }
-impl RenderPass {
+impl Drop for RenderPass<'_> {
+    #[doc(alias = "SDL_EndGPURenderPass")]
+    fn drop(&mut self) {
+        self.command_buffer.end_active_pass();
+    }
+}
+impl<'c> RenderPass<'c> {
+    /// `inner` must be a pass that was just started on `command_buffer`.
+    pub(super) fn new(inner: *mut SDL_GPURenderPass, command_buffer: &'c CommandBuffer) -> Self {
+        command_buffer
+            .active_pass
+            .set(Some(ActivePass::Render(inner)));
+        Self {
+            inner,
+            command_buffer,
+        }
+    }
+
     #[inline]
     pub fn raw(&self) -> *mut SDL_GPURenderPass {
         self.inner
@@ -587,10 +672,32 @@ impl RenderPass {
     }
 }
 
-pub struct CopyPass {
+/// Records uploads to buffers and textures. Created by
+/// [`Device::begin_copy_pass`].
+///
+/// The pass ends when this is dropped.
+pub struct CopyPass<'c> {
     pub(super) inner: *mut SDL_GPUCopyPass,
+    command_buffer: &'c CommandBuffer,
 }
-impl CopyPass {
+impl Drop for CopyPass<'_> {
+    #[doc(alias = "SDL_EndGPUCopyPass")]
+    fn drop(&mut self) {
+        self.command_buffer.end_active_pass();
+    }
+}
+impl<'c> CopyPass<'c> {
+    /// `inner` must be a pass that was just started on `command_buffer`.
+    pub(super) fn new(inner: *mut SDL_GPUCopyPass, command_buffer: &'c CommandBuffer) -> Self {
+        command_buffer
+            .active_pass
+            .set(Some(ActivePass::Copy(inner)));
+        Self {
+            inner,
+            command_buffer,
+        }
+    }
+
     #[inline]
     pub fn raw(&self) -> *mut SDL_GPUCopyPass {
         self.inner
@@ -630,10 +737,31 @@ impl CopyPass {
     }
 }
 
-pub struct ComputePass {
+/// Records compute dispatches. Created by [`Device::begin_compute_pass`].
+///
+/// The pass ends when this is dropped.
+pub struct ComputePass<'c> {
     pub(super) inner: *mut SDL_GPUComputePass,
+    command_buffer: &'c CommandBuffer,
 }
-impl ComputePass {
+impl Drop for ComputePass<'_> {
+    #[doc(alias = "SDL_EndGPUComputePass")]
+    fn drop(&mut self) {
+        self.command_buffer.end_active_pass();
+    }
+}
+impl<'c> ComputePass<'c> {
+    /// `inner` must be a pass that was just started on `command_buffer`.
+    pub(super) fn new(inner: *mut SDL_GPUComputePass, command_buffer: &'c CommandBuffer) -> Self {
+        command_buffer
+            .active_pass
+            .set(Some(ActivePass::Compute(inner)));
+        Self {
+            inner,
+            command_buffer,
+        }
+    }
+
     #[inline]
     pub fn raw(&self) -> *mut SDL_GPUComputePass {
         self.inner

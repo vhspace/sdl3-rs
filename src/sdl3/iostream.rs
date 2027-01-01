@@ -167,6 +167,7 @@ impl<'a> IOStream<'a> {
 
 /// See [`SDL_IOStatus`](sys::iostream::SDL_IOStatus)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum IOStatus {
     Ready,
     Error,

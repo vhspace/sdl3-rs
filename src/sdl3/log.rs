@@ -5,6 +5,7 @@ use std::ffi::{CStr, CString};
 use std::ptr::null_mut;
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Category {
     Application,
     Error,
@@ -58,6 +59,7 @@ impl Category {
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Priority {
     Trace,
     Verbose,
