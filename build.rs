@@ -192,17 +192,17 @@ fn version_tuple(version: i32) -> (i32, i32, i32) {
 
 fn property_type_path(ty: MetadataPropertyType) -> &'static str {
     if ty == MetadataPropertyType::INVALID {
-        "PropertyType::INVALID"
+        "PropertyType::Invalid"
     } else if ty == MetadataPropertyType::POINTER {
-        "PropertyType::POINTER"
+        "PropertyType::Pointer"
     } else if ty == MetadataPropertyType::STRING {
-        "PropertyType::STRING"
+        "PropertyType::String"
     } else if ty == MetadataPropertyType::NUMBER {
-        "PropertyType::NUMBER"
+        "PropertyType::Number"
     } else if ty == MetadataPropertyType::FLOAT {
-        "PropertyType::FLOAT"
+        "PropertyType::Float"
     } else if ty == MetadataPropertyType::BOOLEAN {
-        "PropertyType::BOOLEAN"
+        "PropertyType::Boolean"
     } else {
         panic!("unknown property type {}", ty.0);
     }

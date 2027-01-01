@@ -24,11 +24,10 @@ use std::{fmt, mem, ptr};
 use sys::properties::{
     SDL_CreateProperties, SDL_DestroyProperties, SDL_SetNumberProperty, SDL_SetStringProperty,
 };
-use sys::stdinc::{SDL_FunctionPointer, SDL_free, Uint64};
+use sys::stdinc::{SDL_free, Uint64};
 use sys::video::{
-    SDL_DisplayID, SDL_DisplayMode, SDL_DisplayModeData, SDL_DisplayOrientation,
-    SDL_GetSystemTheme, SDL_WindowFlags, SDL_SYSTEM_THEME_DARK, SDL_SYSTEM_THEME_LIGHT,
-    SDL_SYSTEM_THEME_UNKNOWN,
+    SDL_DisplayID, SDL_DisplayMode, SDL_DisplayModeData, SDL_GetSystemTheme, SDL_WindowFlags,
+    SDL_SYSTEM_THEME_DARK, SDL_SYSTEM_THEME_LIGHT, SDL_SYSTEM_THEME_UNKNOWN,
 };
 
 use crate::sys;
@@ -445,7 +444,6 @@ impl DisplayMode {
         refresh_rate: f32,
         refresh_rate_numerator: i32,
         refresh_rate_denominator: i32,
-        internal: *mut SDL_DisplayModeData,
     ) -> DisplayMode {
         DisplayMode {
             display,
@@ -456,22 +454,22 @@ impl DisplayMode {
             refresh_rate,
             refresh_rate_numerator,
             refresh_rate_denominator,
-            internal,
+            internal: ptr::null_mut(),
         }
     }
 
     pub unsafe fn from_ll(raw: &SDL_DisplayMode) -> DisplayMode {
-        DisplayMode::new(
-            Display::from_ll(raw.displayID),
-            PixelFormat::try_from(raw.format).unwrap_or(PixelFormat::UNKNOWN),
-            raw.w,
-            raw.h,
-            raw.pixel_density,
-            raw.refresh_rate,
-            raw.refresh_rate_numerator,
-            raw.refresh_rate_denominator,
-            raw.internal,
-        )
+        DisplayMode {
+            display: Display::from_ll(raw.displayID),
+            format: PixelFormat::try_from(raw.format).unwrap_or(PixelFormat::UNKNOWN),
+            w: raw.w,
+            h: raw.h,
+            pixel_density: raw.pixel_density,
+            refresh_rate: raw.refresh_rate,
+            refresh_rate_numerator: raw.refresh_rate_numerator,
+            refresh_rate_denominator: raw.refresh_rate_denominator,
+            internal: raw.internal,
+        }
     }
 
     pub fn to_ll(&self) -> SDL_DisplayMode {
@@ -1066,14 +1064,14 @@ impl Display {
 
     /// Return orientation of a display or Unknown if orientation could not be determined.
     #[doc(alias = "SDL_GetCurrentDisplayOrientation")]
-    pub fn get_orientation(&self) -> SDL_DisplayOrientation {
-        unsafe { sys::video::SDL_GetCurrentDisplayOrientation(self.id) }
+    pub fn get_orientation(&self) -> Orientation {
+        Orientation::from_ll(unsafe { sys::video::SDL_GetCurrentDisplayOrientation(self.id) })
     }
 
     /// Return orientation of a display or Unknown if orientation could not be determined.
     #[doc(alias = "SDL_GetNaturalDisplayOrientation")]
-    pub fn get_natural_orientation(&self) -> SDL_DisplayOrientation {
-        unsafe { sys::video::SDL_GetNaturalDisplayOrientation(self.id) }
+    pub fn get_natural_orientation(&self) -> Orientation {
+        Orientation::from_ll(unsafe { sys::video::SDL_GetNaturalDisplayOrientation(self.id) })
     }
 
     #[doc(alias = "SDL_GetDisplayContentScale")]
@@ -1284,7 +1282,7 @@ impl VideoSubsystem {
     ///
     /// This is useful for OpenGL wrappers such as [`gl-rs`](https://github.com/bjz/gl-rs).
     #[doc(alias = "SDL_GL_GetProcAddress")]
-    pub fn gl_get_proc_address(&self, procname: &str) -> SDL_FunctionPointer {
+    pub fn gl_get_proc_address(&self, procname: &str) -> Option<unsafe extern "C" fn()> {
         match CString::new(procname) {
             Ok(procname) => unsafe {
                 sys::video::SDL_GL_GetProcAddress(procname.as_ptr() as *const c_char)
@@ -2105,33 +2103,33 @@ impl Window {
     }
 
     #[doc(alias = "SDL_GetWindowFlags")]
-    pub fn window_flags(&self) -> SDL_WindowFlags {
-        unsafe { sys::video::SDL_GetWindowFlags(self.context.raw) }
+    pub fn window_flags(&self) -> WindowFlags {
+        unsafe { sys::video::SDL_GetWindowFlags(self.context.raw) }.into()
     }
 
     /// Does the window have input focus?
     pub fn has_input_focus(&self) -> bool {
-        WindowFlags::from(self.window_flags()).contains(WindowFlags::INPUT_FOCUS)
+        self.window_flags().contains(WindowFlags::INPUT_FOCUS)
     }
 
     /// Has the window grabbed input focus?
     pub fn has_input_grabbed(&self) -> bool {
-        WindowFlags::from(self.window_flags()).contains(WindowFlags::MOUSE_GRABBED)
+        self.window_flags().contains(WindowFlags::MOUSE_GRABBED)
     }
 
     /// Does the window have mouse focus?
     pub fn has_mouse_focus(&self) -> bool {
-        WindowFlags::from(self.window_flags()).contains(WindowFlags::MOUSE_FOCUS)
+        self.window_flags().contains(WindowFlags::MOUSE_FOCUS)
     }
 
     /// Is the window maximized?
     pub fn is_maximized(&self) -> bool {
-        WindowFlags::from(self.window_flags()).contains(WindowFlags::MAXIMIZED)
+        self.window_flags().contains(WindowFlags::MAXIMIZED)
     }
 
     /// Is the window minimized?
     pub fn is_minimized(&self) -> bool {
-        WindowFlags::from(self.window_flags()).contains(WindowFlags::MINIMIZED)
+        self.window_flags().contains(WindowFlags::MINIMIZED)
     }
 
     /// Get the properties associated with a window.
@@ -2414,7 +2412,7 @@ impl Window {
     }
 
     pub fn fullscreen_state(&self) -> FullscreenType {
-        let flags = WindowFlags::from(self.window_flags());
+        let flags = self.window_flags();
         if !flags.contains(WindowFlags::FULLSCREEN) {
             FullscreenType::Off
         } else if self.display_mode().is_some() {

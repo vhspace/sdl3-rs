@@ -11,6 +11,7 @@ use std::ptr;
 use std::str::Utf8Error;
 use sys::properties::SDL_PropertiesID;
 
+use crate::common::sdl_enum;
 use crate::get_error;
 use crate::sys;
 use crate::Error;
@@ -93,7 +94,35 @@ unsafe extern "C" fn cleanup_custom(userdata: *mut c_void, value: *mut c_void) {
     (*callback)(value);
 }
 
-pub use sys::properties::SDL_PropertyType as PropertyType;
+sdl_enum! {
+    /// The type of a property's value.
+    #[doc(alias = "SDL_PropertyType")]
+    #[non_exhaustive]
+    pub enum PropertyType: sys::properties::SDL_PropertyType {
+        /// The property isn't set.
+        #[default]
+        Invalid = INVALID,
+        Pointer = POINTER,
+        String = STRING,
+        Number = NUMBER,
+        Float = FLOAT,
+        Boolean = BOOLEAN,
+    }
+}
+
+impl From<sys::properties::SDL_PropertyType> for PropertyType {
+    fn from(ty: sys::properties::SDL_PropertyType) -> Self {
+        use sys::properties::SDL_PropertyType;
+        match ty {
+            SDL_PropertyType::POINTER => PropertyType::Pointer,
+            SDL_PropertyType::STRING => PropertyType::String,
+            SDL_PropertyType::NUMBER => PropertyType::Number,
+            SDL_PropertyType::FLOAT => PropertyType::Float,
+            SDL_PropertyType::BOOLEAN => PropertyType::Boolean,
+            _ => PropertyType::Invalid,
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VersionTriple {
@@ -130,7 +159,7 @@ impl fmt::Debug for PropertyName {
             .field("name", &self.name)
             .field("short_name", &self.short_name)
             .field("value", &self.value)
-            .field("ty", &self.ty.0)
+            .field("ty", &self.ty)
             .field("doc", &self.doc)
             .field("available_since", &self.available_since)
             .finish()
@@ -252,12 +281,7 @@ impl Properties {
     #[doc(alias = "SDL_GetPropertyType")]
     pub fn get_type(&self, name: &str) -> Result<PropertyType, PropertiesError> {
         cstring!(name);
-        unsafe {
-            Ok(sys::properties::SDL_GetPropertyType(
-                self.internal,
-                name.as_ptr(),
-            ))
-        }
+        unsafe { Ok(sys::properties::SDL_GetPropertyType(self.internal, name.as_ptr()).into()) }
     }
 
     #[doc(alias = "SDL_GetStringProperty")]

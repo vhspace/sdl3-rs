@@ -10,7 +10,7 @@ use crate::get_error;
 use crate::iostream::IOStream;
 use crate::pixels;
 use crate::rect::Rect;
-use crate::render::{BlendMode, Canvas};
+use crate::render::{BlendMode, Canvas, ScaleMode};
 use crate::render::{Texture, TextureCreator, TextureValueError};
 use crate::sys;
 use crate::Error;
@@ -18,7 +18,7 @@ use libc::c_int;
 use std::convert::TryFrom;
 use std::ptr;
 use sys::blendmode::SDL_BLENDMODE_NONE;
-use sys::surface::{SDL_ScaleMode, SDL_MUSTLOCK, SDL_SCALEMODE_LINEAR};
+use sys::surface::{SDL_MUSTLOCK, SDL_SCALEMODE_LINEAR};
 
 /// Holds a `SDL_Surface`
 ///
@@ -846,7 +846,7 @@ impl SurfaceRef {
         src_rect: R1,
         dst: &mut SurfaceRef,
         dst_rect: R2,
-        scale_mode: SDL_ScaleMode,
+        scale_mode: ScaleMode,
     ) -> Result<Option<Rect>, Error>
     where
         R1: Into<Option<Rect>>,
@@ -870,7 +870,7 @@ impl SurfaceRef {
                 src_rect_ptr,
                 dst.raw(),
                 dst_rect_ptr,
-                scale_mode,
+                scale_mode.into(),
             )
         };
         if result {
@@ -890,7 +890,7 @@ impl SurfaceRef {
         src_rect: R1,
         dst: &mut SurfaceRef,
         dst_rect: R2,
-        scale_mode: SDL_ScaleMode,
+        scale_mode: ScaleMode,
     ) -> Result<(), Error>
     where
         R1: Into<Option<Rect>>,
@@ -912,7 +912,7 @@ impl SurfaceRef {
             src_rect_ptr,
             dst.raw(),
             dst_rect_ptr,
-            scale_mode,
+            scale_mode.into(),
         ) {
             Ok(())
         } else {

@@ -1,3 +1,4 @@
+use crate::common::sdl_enum;
 use crate::sys;
 use std::fmt;
 use std::ops::{BitAnd, BitOr};
@@ -22,8 +23,39 @@ macro_rules! impl_with {
     };
 }
 
-pub type LoadOp = sys::gpu::SDL_GPULoadOp;
-pub type StoreOp = sys::gpu::SDL_GPUStoreOp;
+sdl_enum! {
+    /// What happens to the contents of a target at the start of a render pass.
+    #[doc(alias = "SDL_GPULoadOp")]
+    #[non_exhaustive]
+    pub enum LoadOp: sys::gpu::SDL_GPULoadOp {
+        /// Keep the previous contents.
+        #[default]
+        Load = LOAD,
+        /// Clear the contents to a color.
+        Clear = CLEAR,
+        /// The previous contents don't matter and become undefined.
+        DontCare = DONT_CARE,
+    }
+}
+
+sdl_enum! {
+    /// What happens to the contents of a target at the end of a render pass.
+    #[doc(alias = "SDL_GPUStoreOp")]
+    #[non_exhaustive]
+    pub enum StoreOp: sys::gpu::SDL_GPUStoreOp {
+        /// Write the contents to memory.
+        #[default]
+        Store = STORE,
+        /// The contents aren't needed and become undefined.
+        DontCare = DONT_CARE,
+        /// Resolve the multisample contents to a non-multisample texture. The contents of the
+        /// multisample texture become undefined.
+        Resolve = RESOLVE,
+        /// Resolve the multisample contents to a non-multisample texture and keep the multisample
+        /// contents too.
+        ResolveAndStore = RESOLVE_AND_STORE,
+    }
+}
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
@@ -266,8 +298,18 @@ impl From<pixels::PixelFormat> for TextureFormat {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct ShaderFormat(pub sys::gpu::SDL_GPUShaderFormat);
+pub struct ShaderFormat(pub(crate) sys::gpu::SDL_GPUShaderFormat);
 impl ShaderFormat {
+    /// Wraps a raw SDL value.
+    pub const fn from_ll(raw: sys::gpu::SDL_GPUShaderFormat) -> Self {
+        Self(raw)
+    }
+
+    /// The raw SDL value.
+    pub const fn to_ll(self) -> sys::gpu::SDL_GPUShaderFormat {
+        self.0
+    }
+
     pub const INVALID: Self = Self(sys::gpu::SDL_GPU_SHADERFORMAT_INVALID);
     pub const DXBC: Self = Self(sys::gpu::SDL_GPU_SHADERFORMAT_DXBC);
     pub const DXIL: Self = Self(sys::gpu::SDL_GPU_SHADERFORMAT_DXIL);
@@ -289,8 +331,18 @@ impl fmt::Debug for ShaderFormat {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct TextureUsage(pub sys::gpu::SDL_GPUTextureUsageFlags);
+pub struct TextureUsage(pub(crate) sys::gpu::SDL_GPUTextureUsageFlags);
 impl TextureUsage {
+    /// Wraps a raw SDL value.
+    pub const fn from_ll(raw: sys::gpu::SDL_GPUTextureUsageFlags) -> Self {
+        Self(raw)
+    }
+
+    /// The raw SDL value.
+    pub const fn to_ll(self) -> sys::gpu::SDL_GPUTextureUsageFlags {
+        self.0
+    }
+
     pub const INVALID: Self = Self(sys::gpu::SDL_GPUTextureUsageFlags(0));
     pub const COMPUTE_STORAGE_WRITE: Self =
         Self(sys::gpu::SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE);
@@ -483,7 +535,18 @@ pub enum SamplerAddressMode {
     ClampToEdge = sys::gpu::SDL_GPUSamplerAddressMode::CLAMP_TO_EDGE.0 as u32,
 }
 
-pub type IndexElementSize = sys::gpu::SDL_GPUIndexElementSize;
+sdl_enum! {
+    /// The size of the elements in an index buffer.
+    #[doc(alias = "SDL_GPUIndexElementSize")]
+    #[non_exhaustive]
+    pub enum IndexElementSize: sys::gpu::SDL_GPUIndexElementSize {
+        /// 16-bit indices.
+        #[default]
+        U16 = _16BIT,
+        /// 32-bit indices.
+        U32 = _32BIT,
+    }
+}
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
@@ -494,8 +557,18 @@ pub enum VertexInputRate {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct BufferUsageFlags(pub sys::gpu::SDL_GPUBufferUsageFlags);
+pub struct BufferUsageFlags(pub(crate) sys::gpu::SDL_GPUBufferUsageFlags);
 impl BufferUsageFlags {
+    /// Wraps a raw SDL value.
+    pub const fn from_ll(raw: sys::gpu::SDL_GPUBufferUsageFlags) -> Self {
+        Self(raw)
+    }
+
+    /// The raw SDL value.
+    pub const fn to_ll(self) -> sys::gpu::SDL_GPUBufferUsageFlags {
+        self.0
+    }
+
     pub const VERTEX: Self = Self(sys::gpu::SDL_GPU_BUFFERUSAGE_VERTEX);
     pub const INDEX: Self = Self(sys::gpu::SDL_GPU_BUFFERUSAGE_INDEX);
     pub const INDIRECT: Self = Self(sys::gpu::SDL_GPU_BUFFERUSAGE_INDIRECT);
@@ -514,7 +587,18 @@ impl fmt::Debug for BufferUsageFlags {
     }
 }
 
-pub type TransferBufferUsage = sys::gpu::SDL_GPUTransferBufferUsage;
+sdl_enum! {
+    /// The direction a transfer buffer copies data in.
+    #[doc(alias = "SDL_GPUTransferBufferUsage")]
+    #[non_exhaustive]
+    pub enum TransferBufferUsage: sys::gpu::SDL_GPUTransferBufferUsage {
+        /// From the CPU to the GPU.
+        #[default]
+        Upload = UPLOAD,
+        /// From the GPU to the CPU.
+        Download = DOWNLOAD,
+    }
+}
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
@@ -551,9 +635,19 @@ pub enum BlendOp {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct ColorComponentFlags(pub sys::gpu::SDL_GPUColorComponentFlags);
+pub struct ColorComponentFlags(pub(crate) sys::gpu::SDL_GPUColorComponentFlags);
 
 impl ColorComponentFlags {
+    /// Wraps a raw SDL value.
+    pub const fn from_ll(raw: sys::gpu::SDL_GPUColorComponentFlags) -> Self {
+        Self(raw)
+    }
+
+    /// The raw SDL value.
+    pub const fn to_ll(self) -> sys::gpu::SDL_GPUColorComponentFlags {
+        self.0
+    }
+
     pub const R: Self = Self(sys::gpu::SDL_GPU_COLORCOMPONENT_R);
     pub const G: Self = Self(sys::gpu::SDL_GPU_COLORCOMPONENT_G);
     pub const B: Self = Self(sys::gpu::SDL_GPU_COLORCOMPONENT_B);

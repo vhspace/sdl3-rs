@@ -45,7 +45,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let upload = device
         .create_transfer_buffer()
         .with_size(buffer_size)
-        .with_usage(TransferBufferUsage::UPLOAD)
+        .with_usage(TransferBufferUsage::Upload)
         .build()?;
 
     {
@@ -144,8 +144,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let Ok(Some(swapchain)) = draw_cmd.wait_and_acquire_swapchain_texture(&window) {
             let color_target = ColorTargetInfo::default()
                 .with_texture(&swapchain)
-                .with_load_op(LoadOp::CLEAR)
-                .with_store_op(StoreOp::STORE)
+                .with_load_op(LoadOp::Clear)
+                .with_store_op(StoreOp::Store)
                 .with_clear_color(Color::RGB(10, 10, 30));
             let pass = device.begin_render_pass(&draw_cmd, &[color_target], None)?;
 

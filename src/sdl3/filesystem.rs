@@ -10,6 +10,7 @@ use std::ptr;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use sys::filesystem::SDL_PathInfo;
 
+use crate::common::sdl_enum;
 use crate::get_error;
 use crate::sys;
 use crate::Error;
@@ -97,7 +98,19 @@ pub fn create_directory(path: impl AsRef<Path>) -> Result<(), FileSystemError> {
     Ok(())
 }
 
-pub use sys::filesystem::SDL_EnumerationResult as EnumerationResult;
+sdl_enum! {
+    /// What an [`enumerate_directory`] callback wants to happen next.
+    #[doc(alias = "SDL_EnumerationResult")]
+    pub enum EnumerationResult: sys::filesystem::SDL_EnumerationResult {
+        /// Continue with the next entry.
+        #[default]
+        Continue = CONTINUE,
+        /// Stop, and report success.
+        Success = SUCCESS,
+        /// Stop, and report failure.
+        Failure = FAILURE,
+    }
+}
 
 struct EnumerateState<F> {
     callback: F,
@@ -108,25 +121,31 @@ unsafe extern "C" fn c_enumerate_directory<F>(
     userdata: *mut c_void,
     dirname: *const c_char,
     fname: *const c_char,
-) -> EnumerationResult
+) -> sys::filesystem::SDL_EnumerationResult
 where
     F: FnMut(&Path, &Path) -> EnumerationResult,
 {
     let state = &mut *(userdata as *mut EnumerateState<F>);
     if state.panic.is_some() {
-        return EnumerationResult::FAILURE;
+        return sys::filesystem::SDL_EnumerationResult::FAILURE;
     }
 
-    cstring_path!(dirname, return EnumerationResult::FAILURE);
-    cstring_path!(fname, return EnumerationResult::FAILURE);
+    cstring_path!(
+        dirname,
+        return sys::filesystem::SDL_EnumerationResult::FAILURE
+    );
+    cstring_path!(
+        fname,
+        return sys::filesystem::SDL_EnumerationResult::FAILURE
+    );
 
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         (state.callback)(dirname, fname)
     })) {
-        Ok(r) => r,
+        Ok(r) => r.into(),
         Err(p) => {
             state.panic = Some(p);
-            EnumerationResult::FAILURE
+            sys::filesystem::SDL_EnumerationResult::FAILURE
         }
     }
 }
@@ -193,7 +212,33 @@ pub fn get_current_directory() -> Result<PathBuf, FileSystemError> {
     }
 }
 
-pub use sys::filesystem::SDL_PathType as PathType;
+sdl_enum! {
+    /// The kind of thing a path points to.
+    #[doc(alias = "SDL_PathType")]
+    #[non_exhaustive]
+    pub enum PathType: sys::filesystem::SDL_PathType {
+        /// Nothing exists at the path.
+        #[default]
+        None = NONE,
+        /// A normal file.
+        File = FILE,
+        /// A directory.
+        Directory = DIRECTORY,
+        /// Something else, such as a device node. Symlinks are followed.
+        Other = OTHER,
+    }
+}
+
+impl From<sys::filesystem::SDL_PathType> for PathType {
+    fn from(path_type: sys::filesystem::SDL_PathType) -> Self {
+        match path_type {
+            sys::filesystem::SDL_PathType::NONE => PathType::None,
+            sys::filesystem::SDL_PathType::FILE => PathType::File,
+            sys::filesystem::SDL_PathType::DIRECTORY => PathType::Directory,
+            _ => PathType::Other,
+        }
+    }
+}
 
 /// Information about a filesystem path, returned by [`get_path_info`].
 pub struct PathInfo {
@@ -214,7 +259,7 @@ fn sdl_time_to_system_time(ns: sys::stdinc::SDL_Time) -> SystemTime {
 impl PathInfo {
     /// Whether the path is a file, a directory, or something else.
     pub fn path_type(&self) -> PathType {
-        self.internal.r#type as PathType
+        self.internal.r#type.into()
     }
 
     /// Size in bytes.
@@ -241,15 +286,7 @@ impl PathInfo {
 impl fmt::Debug for PathInfo {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("PathInfo")
-            .field(
-                "path_type",
-                match self.path_type() {
-                    PathType::DIRECTORY => &"Directory",
-                    PathType::FILE => &"File",
-                    PathType::NONE => &"None",
-                    _ => &"Other",
-                },
-            )
+            .field("path_type", &self.path_type())
             .field("size", &self.size())
             .field("create_time", &self.create_time())
             .field("modify_time", &self.modify_time())
@@ -261,7 +298,7 @@ impl fmt::Debug for PathInfo {
 #[doc(alias = "SDL_GetPathInfo")]
 pub fn get_path_info(path: impl AsRef<Path>) -> Result<PathInfo, FileSystemError> {
     let mut info = SDL_PathInfo {
-        r#type: PathType::NONE,
+        r#type: sys::filesystem::SDL_PathType::NONE,
         size: 0,
         create_time: 0,
         modify_time: 0,
@@ -339,12 +376,43 @@ pub fn get_pref_path(org_name: &str, app_name: &str) -> Result<PathBuf, PrefPath
     path.map_err(|_| PrefPathError::SdlError(Error("pref path is not valid UTF-8".to_owned())))
 }
 
-pub use sys::filesystem::SDL_Folder as Folder;
+sdl_enum! {
+    /// A well-known folder of the current user, for [`get_user_folder`].
+    ///
+    /// Not every system has all of them.
+    #[doc(alias = "SDL_Folder")]
+    #[non_exhaustive]
+    pub enum Folder: sys::filesystem::SDL_Folder {
+        /// The home folder, which usually contains most of the others.
+        #[default]
+        Home = HOME,
+        /// Files shown on the desktop.
+        Desktop = DESKTOP,
+        /// Documents. A good place to save a user's projects.
+        Documents = DOCUMENTS,
+        /// Files downloaded from the internet.
+        Downloads = DOWNLOADS,
+        /// Music files.
+        Music = MUSIC,
+        /// Image files.
+        Pictures = PICTURES,
+        /// Files shared with other users of the same computer.
+        PublicShare = PUBLICSHARE,
+        /// Save files for games.
+        SavedGames = SAVEDGAMES,
+        /// Screenshots.
+        Screenshots = SCREENSHOTS,
+        /// Templates for new files.
+        Templates = TEMPLATES,
+        /// Video files.
+        Videos = VIDEOS,
+    }
+}
 
 #[doc(alias = "SDL_GetUserFolder")]
 pub fn get_user_folder(folder: Folder) -> Result<&'static Path, FileSystemError> {
     unsafe {
-        let path = sys::filesystem::SDL_GetUserFolder(folder);
+        let path = sys::filesystem::SDL_GetUserFolder(folder.into());
         cstring_path!(path, return Err(FileSystemError::SdlError(get_error())));
         Ok(path)
     }
@@ -542,7 +610,7 @@ mod test {
         let mut names = Vec::new();
         enumerate_directory(dir.path(), |_d, f| {
             names.push(f.to_string_lossy().into_owned());
-            EnumerationResult::CONTINUE
+            EnumerationResult::Continue
         })
         .unwrap();
 
@@ -560,7 +628,7 @@ mod test {
         let mut calls = 0u32;
         enumerate_directory(dir.path(), |_d, _f| {
             calls += 1;
-            EnumerationResult::SUCCESS
+            EnumerationResult::Success
         })
         .unwrap();
 
@@ -585,7 +653,7 @@ mod test {
                 if name == "b.txt" {
                     panic!("boom");
                 }
-                EnumerationResult::CONTINUE
+                EnumerationResult::Continue
             })
         }));
 
@@ -606,7 +674,7 @@ mod test {
     #[test]
     fn enumerate_directory_nonexistent_path() {
         let bogus = std::env::temp_dir().join("sdl3-rs-this-does-not-exist-xyz123");
-        let err = enumerate_directory(&bogus, |_d, _f| EnumerationResult::CONTINUE);
+        let err = enumerate_directory(&bogus, |_d, _f| EnumerationResult::Continue);
         assert!(matches!(err, Err(FileSystemError::SdlError(_))));
     }
 
@@ -617,12 +685,12 @@ mod test {
         fs::write(&file, [0u8; 123]).unwrap();
 
         let info = get_path_info(&file).unwrap();
-        assert_eq!(info.path_type(), PathType::FILE);
+        assert_eq!(info.path_type(), PathType::File);
         assert_eq!(info.size(), 123);
         assert!(info.modify_time() > UNIX_EPOCH);
 
         let info = get_path_info(dir.path()).unwrap();
-        assert_eq!(info.path_type(), PathType::DIRECTORY);
+        assert_eq!(info.path_type(), PathType::Directory);
     }
 
     #[test]

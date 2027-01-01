@@ -10,7 +10,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     enumerate_directory(base_path, |directory, file| {
         println!("Enumerate {directory:?}: {file:?}");
-        EnumerationResult::CONTINUE
+        EnumerationResult::Continue
     })
     .ok();
 
@@ -20,7 +20,7 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
-    let user_folder = get_user_folder(Folder::DOCUMENTS).unwrap();
+    let user_folder = get_user_folder(Folder::Documents).unwrap();
     println!("Documents folder: {user_folder:?}");
 
     let test_path = base_path.join("testpath");

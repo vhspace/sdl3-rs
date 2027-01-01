@@ -15,9 +15,9 @@ use sys::gpu::{
     SDL_BindGPUVertexBuffers, SDL_BindGPUVertexSamplers, SDL_DrawGPUIndexedPrimitives,
     SDL_GPUBlitInfo, SDL_GPUBufferBinding, SDL_GPUColorTargetInfo, SDL_GPUCommandBuffer,
     SDL_GPUComputePass, SDL_GPUCopyPass, SDL_GPUDepthStencilTargetInfo, SDL_GPUFence,
-    SDL_GPUFilter, SDL_GPULoadOp, SDL_GPURenderPass, SDL_GPUTextureSamplerBinding,
-    SDL_PushGPUComputeUniformData, SDL_PushGPUFragmentUniformData, SDL_PushGPUVertexUniformData,
-    SDL_QueryGPUFence, SDL_ReleaseGPUFence, SDL_UploadToGPUBuffer, SDL_UploadToGPUTexture,
+    SDL_GPUFilter, SDL_GPURenderPass, SDL_GPUTextureSamplerBinding, SDL_PushGPUComputeUniformData,
+    SDL_PushGPUFragmentUniformData, SDL_PushGPUVertexUniformData, SDL_QueryGPUFence,
+    SDL_ReleaseGPUFence, SDL_UploadToGPUBuffer, SDL_UploadToGPUTexture,
     SDL_WaitAndAcquireGPUSwapchainTexture,
 };
 
@@ -306,22 +306,22 @@ impl<'a> DepthStencilTargetInfo<'a> {
     }
 
     pub fn with_load_op(mut self, value: LoadOp) -> Self {
-        self.inner.load_op = value;
+        self.inner.load_op = value.into();
         self
     }
 
     pub fn with_store_op(mut self, value: StoreOp) -> Self {
-        self.inner.store_op = value;
+        self.inner.store_op = value.into();
         self
     }
 
     pub fn with_stencil_load_op(mut self, value: LoadOp) -> Self {
-        self.inner.stencil_load_op = value;
+        self.inner.stencil_load_op = value.into();
         self
     }
 
     pub fn with_stencil_store_op(mut self, value: StoreOp) -> Self {
-        self.inner.stencil_store_op = value;
+        self.inner.stencil_store_op = value.into();
         self
     }
 
@@ -363,11 +363,11 @@ impl<'a> ColorTargetInfo<'a> {
         self
     }
     pub fn with_load_op(mut self, value: LoadOp) -> Self {
-        self.inner.load_op = value;
+        self.inner.load_op = value.into();
         self
     }
     pub fn with_store_op(mut self, value: StoreOp) -> Self {
-        self.inner.store_op = value;
+        self.inner.store_op = value.into();
         self
     }
     pub fn with_clear_color(mut self, value: Color) -> Self {
@@ -379,7 +379,7 @@ impl<'a> ColorTargetInfo<'a> {
     }
 
     /// The texture that a multisampled color target is resolved into when
-    /// the store op is [`StoreOp::RESOLVE`] or [`StoreOp::RESOLVE_AND_STORE`].
+    /// the store op is [`StoreOp::Resolve`] or [`StoreOp::ResolveAndStore`].
     /// Must have a sample count of 1.
     #[doc(alias = "SDL_GPUColorTargetInfo::resolve_texture")]
     pub fn with_resolve_texture(mut self, texture: &'a Texture<'_>) -> Self {
@@ -469,7 +469,7 @@ impl<'a> BlitInfo<'a> {
     }
 
     pub fn with_load_op(mut self, load_op: LoadOp) -> Self {
-        self.inner.load_op = SDL_GPULoadOp(i32::from(load_op));
+        self.inner.load_op = load_op.into();
         self
     }
 
@@ -579,7 +579,7 @@ impl<'c> RenderPass<'c> {
 
     #[doc(alias = "SDL_BindGPUIndexBuffer")]
     pub fn bind_index_buffer(&self, binding: &BufferBinding, index_element_size: IndexElementSize) {
-        unsafe { SDL_BindGPUIndexBuffer(self.raw(), &binding.inner, index_element_size) }
+        unsafe { SDL_BindGPUIndexBuffer(self.raw(), &binding.inner, index_element_size.into()) }
     }
 
     #[doc(alias = "SDL_BindGPUFragmentSamplers")]

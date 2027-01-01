@@ -367,9 +367,10 @@ impl<'mixer> Track<'mixer> {
     pub fn set_raw_iostream(
         &self,
         io: &crate::iostream::IOStream,
-        spec: &sdl3_sys::audio::SDL_AudioSpec,
+        spec: &crate::audio::AudioSpec,
     ) -> Result<(), Error> {
-        bool_result(unsafe { sys::MIX_SetTrackRawIOStream(self.raw, io.raw(), spec, false) })
+        let spec = spec.into();
+        bool_result(unsafe { sys::MIX_SetTrackRawIOStream(self.raw, io.raw(), &spec, false) })
     }
 
     // -- Tagging --
