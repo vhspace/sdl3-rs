@@ -17,7 +17,8 @@ use sys::gpu::{
     SDL_GPURasterizerState, SDL_GPUSampleCount, SDL_GPUStencilOp, SDL_GPUStencilOpState,
     SDL_GPUStorageBufferReadWriteBinding, SDL_GPUStorageTextureReadWriteBinding,
     SDL_GPUTextureFormat, SDL_GPUVertexAttribute, SDL_GPUVertexBufferDescription,
-    SDL_GPUVertexInputState, SDL_ReleaseGPUComputePipeline, SDL_ReleaseGPUGraphicsPipeline,
+    SDL_GPUVertexElementFormat, SDL_GPUVertexInputState, SDL_ReleaseGPUComputePipeline,
+    SDL_ReleaseGPUGraphicsPipeline,
 };
 
 use super::{Buffer, ShaderFormat, Texture};
@@ -209,7 +210,7 @@ impl VertexAttribute {
 
     /// The size and type of the attribute data.
     pub fn with_format(mut self, value: VertexElementFormat) -> Self {
-        self.inner.format = unsafe { std::mem::transmute(value as u32) };
+        self.inner.format = SDL_GPUVertexElementFormat(value as i32);
         self
     }
 

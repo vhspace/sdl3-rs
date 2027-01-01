@@ -182,8 +182,10 @@ impl Device {
         unsafe { SDL_SetGPUViewport(render_pass.inner, viewport.raw()) }
     }
 
+    #[doc(alias = "SDL_GetGPUSwapchainTextureFormat")]
     pub fn get_swapchain_texture_format(&self, w: &crate::video::Window) -> TextureFormat {
-        unsafe { std::mem::transmute(SDL_GetGPUSwapchainTextureFormat(self.inner.0, w.raw()).0) }
+        let format = unsafe { SDL_GetGPUSwapchainTextureFormat(self.inner.0, w.raw()) };
+        TextureFormat::from_raw(format)
     }
 
     /// Starts a render pass. Fails if another pass is still in progress on
@@ -321,7 +323,7 @@ impl Device {
 
     #[doc(alias = "SDL_GetGPUShaderFormats")]
     pub fn get_shader_formats(&self) -> ShaderFormat {
-        unsafe { std::mem::transmute(sys::gpu::SDL_GetGPUShaderFormats(self.raw())) }
+        ShaderFormat(unsafe { sys::gpu::SDL_GetGPUShaderFormats(self.raw()) })
     }
 
     #[doc(alias = "SDL_SetGPUSwapchainParameters")]

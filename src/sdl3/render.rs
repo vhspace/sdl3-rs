@@ -41,7 +41,7 @@ use std::fmt;
 #[cfg(not(feature = "unsafe_textures"))]
 use std::marker::PhantomData;
 use std::mem;
-use std::mem::{transmute, MaybeUninit};
+use std::mem::MaybeUninit;
 use std::ops::Deref;
 use std::ptr;
 use std::rc::Rc;
@@ -50,7 +50,9 @@ use std::sync::Arc;
 use sys::blendmode::SDL_BlendMode;
 use sys::everything::SDL_PropertiesID;
 use sys::render::{SDL_GetTextureProperties, SDL_TextureAccess};
-use sys::surface::{SDL_FLIP_HORIZONTAL, SDL_FLIP_NONE, SDL_FLIP_VERTICAL};
+use sys::surface::{
+    SDL_FLIP_HORIZONTAL, SDL_FLIP_HORIZONTAL_AND_VERTICAL, SDL_FLIP_NONE, SDL_FLIP_VERTICAL,
+};
 
 /// Possible errors returned by targeting a `Canvas` to render to a `Texture`
 #[derive(Debug, Clone)]
@@ -1662,16 +1664,11 @@ impl<T: RenderTarget> Canvas<T> {
         R2: Into<Option<FRect>>,
         P: Into<Option<FPoint>>,
     {
-        let flip = unsafe {
-            match (flip_horizontal, flip_vertical) {
-                (false, false) => SDL_FLIP_NONE,
-                (true, false) => SDL_FLIP_HORIZONTAL,
-                (false, true) => SDL_FLIP_VERTICAL,
-                (true, true) => transmute::<u32, sys::surface::SDL_FlipMode>(
-                    transmute::<sys::surface::SDL_FlipMode, u32>(SDL_FLIP_HORIZONTAL)
-                        | transmute::<sys::surface::SDL_FlipMode, u32>(SDL_FLIP_VERTICAL),
-                ),
-            }
+        let flip = match (flip_horizontal, flip_vertical) {
+            (false, false) => SDL_FLIP_NONE,
+            (true, false) => SDL_FLIP_HORIZONTAL,
+            (false, true) => SDL_FLIP_VERTICAL,
+            (true, true) => SDL_FLIP_HORIZONTAL_AND_VERTICAL,
         };
 
         let src = src.into().map(|rect| rect.to_ll());
