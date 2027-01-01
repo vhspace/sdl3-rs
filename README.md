@@ -158,7 +158,7 @@ main gaps. "Partial" means the common paths are there and larger parts are missi
 | Keyboard | `keyboard` | Wrapped | No listing of separate keyboards |
 | Mouse | `mouse` | Partial | No global mouse state, multiple mice or animated cursors |
 | Touch | `touch` | Partial | Events, the device list and finger counts. No finger state, device name or type |
-| Pen | `event`, `pen` | Wrapped | Pen input arrives as events, without the `pen_state` flags. No device type query |
+| Pen | `event`, `pen` | Wrapped | Pen input arrives as events. No device type query |
 | Joystick | `joystick` | Partial | No vendor, product, serial or player index queries |
 | Gamepad | `gamepad` | Wrapped | No touchpad finger state or binding queries |
 | Sensors | `sensor` (`hidapi` feature) | Partial | Listing, opening and reading sensors. No sensor update event |

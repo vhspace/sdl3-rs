@@ -18,6 +18,7 @@ pub use self::relative::RelativeMouseState;
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum SystemCursor {
     Arrow = sys::mouse::SDL_SYSTEM_CURSOR_DEFAULT.0 as u32,
     IBeam = sys::mouse::SDL_SYSTEM_CURSOR_TEXT.0 as u32,
@@ -198,6 +199,7 @@ impl From<SDL_MouseWheelDirection> for MouseWheelDirection {
 
 #[repr(u8)]
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[non_exhaustive]
 pub enum MouseButton {
     Unknown = 0,
     Left = sys::mouse::SDL_BUTTON_LEFT as u8,

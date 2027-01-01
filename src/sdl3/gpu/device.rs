@@ -186,19 +186,21 @@ impl Device {
         unsafe { std::mem::transmute(SDL_GetGPUSwapchainTextureFormat(self.inner.0, w.raw()).0) }
     }
 
-    // You cannot begin another render pass, or begin a compute pass or copy pass until you have ended the render pass.
+    /// Starts a render pass. Fails if another pass is still in progress on
+    /// `command_buffer`.
+    ///
     /// # Panics
     ///
     /// If there are no color targets and no depth stencil target, or if any
     /// target was never given a texture.
     #[doc(alias = "SDL_BeginGPURenderPass")]
     #[track_caller]
-    pub fn begin_render_pass(
+    pub fn begin_render_pass<'c>(
         &self,
-        command_buffer: &CommandBuffer,
+        command_buffer: &'c CommandBuffer,
         color_info: &[ColorTargetInfo],
         depth_stencil_target: Option<&DepthStencilTargetInfo>,
-    ) -> Result<RenderPass, Error> {
+    ) -> Result<RenderPass<'c>, Error> {
         // SDL dereferences every target's texture, and with no targets at all
         // the backends size the framebuffer from nothing.
         assert!(
@@ -214,6 +216,7 @@ impl Device {
             "DepthStencilTargetInfo has no texture"
         );
 
+        command_buffer.check_no_active_pass()?;
         let p = unsafe {
             SDL_BeginGPURenderPass(
                 command_buffer.inner,
@@ -227,42 +230,49 @@ impl Device {
             )
         };
         if !p.is_null() {
-            Ok(RenderPass { inner: p })
+            Ok(RenderPass::new(p, command_buffer))
         } else {
             Err(get_error())
         }
     }
 
+    /// Ends the pass. Dropping it does the same.
     #[doc(alias = "SDL_EndGPURenderPass")]
     pub fn end_render_pass(&self, pass: RenderPass) {
-        unsafe {
-            sys::gpu::SDL_EndGPURenderPass(pass.inner);
-        }
+        drop(pass);
     }
 
+    /// Starts a copy pass. Fails if another pass is still in progress on
+    /// `command_buffer`.
     #[doc(alias = "SDL_BeginGPUCopyPass")]
-    pub fn begin_copy_pass(&self, command_buffer: &CommandBuffer) -> Result<CopyPass, Error> {
+    pub fn begin_copy_pass<'c>(
+        &self,
+        command_buffer: &'c CommandBuffer,
+    ) -> Result<CopyPass<'c>, Error> {
+        command_buffer.check_no_active_pass()?;
         let p = unsafe { SDL_BeginGPUCopyPass(command_buffer.inner) };
         if !p.is_null() {
-            Ok(CopyPass { inner: p })
+            Ok(CopyPass::new(p, command_buffer))
         } else {
             Err(get_error())
         }
     }
+    /// Ends the pass. Dropping it does the same.
     #[doc(alias = "SDL_EndGPUCopyPass")]
     pub fn end_copy_pass(&self, pass: CopyPass) {
-        unsafe {
-            sys::gpu::SDL_EndGPUCopyPass(pass.inner);
-        }
+        drop(pass);
     }
 
+    /// Starts a compute pass. Fails if another pass is still in progress on
+    /// `command_buffer`.
     #[doc(alias = "SDL_BeginGPUComputePass")]
-    pub fn begin_compute_pass(
+    pub fn begin_compute_pass<'c>(
         &self,
-        command_buffer: &CommandBuffer,
+        command_buffer: &'c CommandBuffer,
         storage_texture_bindings: &[StorageTextureReadWriteBinding],
         storage_buffer_bindings: &[StorageBufferReadWriteBinding],
-    ) -> Result<ComputePass, Error> {
+    ) -> Result<ComputePass<'c>, Error> {
+        command_buffer.check_no_active_pass()?;
         let p = unsafe {
             SDL_BeginGPUComputePass(
                 command_buffer.inner,
@@ -273,16 +283,15 @@ impl Device {
             )
         };
         if !p.is_null() {
-            Ok(ComputePass { inner: p })
+            Ok(ComputePass::new(p, command_buffer))
         } else {
             Err(get_error())
         }
     }
+    /// Ends the pass. Dropping it does the same.
     #[doc(alias = "SDL_EndGPUComputePass")]
     pub fn end_compute_pass(&self, pass: ComputePass) {
-        unsafe {
-            sys::gpu::SDL_EndGPUComputePass(pass.inner);
-        }
+        drop(pass);
     }
 
     pub fn create_graphics_pipeline<'a>(&'a self) -> GraphicsPipelineBuilder<'a> {

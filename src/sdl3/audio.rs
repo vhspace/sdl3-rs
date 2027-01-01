@@ -301,6 +301,7 @@ impl AudioSubsystem {
 
 #[repr(u32)]
 #[derive(Copy, Clone, Eq, PartialEq, Debug, Hash)]
+#[non_exhaustive]
 pub enum AudioFormat {
     UNKNOWN = sys::audio::SDL_AUDIO_UNKNOWN.0,
 

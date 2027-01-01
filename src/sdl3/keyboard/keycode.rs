@@ -8,6 +8,7 @@ use sys::keycode::*;
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(u32)]
+#[non_exhaustive]
 pub enum Keycode {
     ScancodeMask = SDLK_SCANCODE_MASK.0,
     Unknown = SDLK_UNKNOWN.0,

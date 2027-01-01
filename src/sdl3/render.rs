@@ -54,6 +54,7 @@ use sys::surface::{SDL_FLIP_HORIZONTAL, SDL_FLIP_NONE, SDL_FLIP_VERTICAL};
 
 /// Possible errors returned by targeting a `Canvas` to render to a `Texture`
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum TargetRenderError {
     SdlError(Error),
 }
@@ -78,6 +79,7 @@ impl error::Error for TargetRenderError {
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum TextureAccess {
     Static = sys::render::SDL_TEXTUREACCESS_STATIC.0,
     Streaming = sys::render::SDL_TEXTUREACCESS_STREAMING.0,
@@ -248,6 +250,7 @@ pub struct RendererInfo {
 /// Blend mode for `Canvas`, `Texture` or `Surface`.
 #[repr(i32)]
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[non_exhaustive]
 pub enum BlendMode {
     /// no blending (replace destination with source).
     None = sys::blendmode::SDL_BLENDMODE_NONE.0 as i32,
@@ -836,6 +839,7 @@ pub fn create_renderer(
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum TextureValueError {
     WidthOverflows(u32),
     HeightOverflows(u32),
@@ -914,6 +918,7 @@ fn ll_create_texture(
 
 #[repr(i32)]
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[non_exhaustive]
 pub enum ScaleMode {
     /// nearest pixel sampling.
     Nearest = sdl3_sys::everything::SDL_ScaleMode::NEAREST.0,
@@ -2237,6 +2242,7 @@ impl Texture {
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum UpdateTextureError {
     PitchOverflows(usize),
     PitchMustBeMultipleOfTwoForFormat(usize, PixelFormat),
@@ -2305,6 +2311,7 @@ impl error::Error for UpdateTextureError {
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum UpdateTextureYUVError {
     PitchOverflows {
         plane: &'static str,
