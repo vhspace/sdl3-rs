@@ -17,17 +17,16 @@ fn display_name_no_segfault() {
 */
 
 use sdl3::render::Canvas;
-use sdl3::video::Window;
+use sdl3::video::{Window, WindowBuildError};
 use sdl3::VideoSubsystem;
 
-fn build_canvas(video_subsystem: &VideoSubsystem) -> Result<Canvas<Window>, String> {
+fn build_canvas(video_subsystem: &VideoSubsystem) -> Result<Canvas<Window>, WindowBuildError> {
     let window = video_subsystem
         .window("rust-sdl3 test: Video", 800, 600)
         .resizable()
         .position_centered()
         .opengl()
-        .build()
-        .map_err(|e| e.to_string())?;
+        .build()?;
 
     let mut canvas = window.into_canvas();
 
