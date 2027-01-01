@@ -15,6 +15,7 @@ use crate::sys;
 use crate::Error;
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum FileSystemError {
     InvalidPathError(PathBuf),
     NulError(NulError),
@@ -278,6 +279,7 @@ pub fn get_path_info(path: impl AsRef<Path>) -> Result<PathInfo, FileSystemError
 }
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum PrefPathError {
     InvalidOrganizationName(NulError),
     InvalidApplicationName(NulError),

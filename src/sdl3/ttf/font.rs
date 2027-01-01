@@ -43,6 +43,7 @@ pub type FontResult<T> = Result<T, FontError>;
 
 /// A font-related error.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum FontError {
     /// A Latin-1 encoded byte string is invalid.
     InvalidLatin1Text(NulError),

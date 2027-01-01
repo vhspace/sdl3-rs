@@ -99,6 +99,7 @@ pub struct DialogFileFilter<'a> {
 /// Errors reported by the dialog functions, either when requesting a dialog or
 /// when its result is delivered to the [`DialogCallback`].
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum DialogError {
     /// A filter's [`name`](DialogFileFilter::name) or
     /// [`pattern`](DialogFileFilter::pattern) contained an interior NUL byte

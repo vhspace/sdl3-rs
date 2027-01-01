@@ -76,6 +76,7 @@ impl SensorSubsystem {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SensorType {
     Unknown,
     Gyroscope,
@@ -205,6 +206,7 @@ impl Sensor {
 }
 
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 pub enum SensorData {
     Gyro([f32; 3]),
     Accel([f32; 3]),

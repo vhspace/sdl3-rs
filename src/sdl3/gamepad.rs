@@ -23,6 +23,7 @@ use crate::Error;
 use crate::GamepadSubsystem;
 
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum AddMappingError {
     InvalidMapping(NulError),
     InvalidFilePath(Error),
@@ -508,6 +509,7 @@ impl GamepadType {
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum Axis {
     LeftX = sys::gamepad::SDL_GAMEPAD_AXIS_LEFTX.0,
     LeftY = sys::gamepad::SDL_GAMEPAD_AXIS_LEFTY.0,
@@ -577,6 +579,7 @@ impl From<Axis> for u8 {
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum Button {
     North = sys::gamepad::SDL_GAMEPAD_BUTTON_NORTH.0,
     East = sys::gamepad::SDL_GAMEPAD_BUTTON_EAST.0,
@@ -706,6 +709,7 @@ impl From<Button> for u8 {
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 #[repr(i32)]
+#[non_exhaustive]
 pub enum ButtonLabel {
     Unknown = sys::gamepad::SDL_GamepadButtonLabel::UNKNOWN.0,
     A = sys::gamepad::SDL_GamepadButtonLabel::A.0,

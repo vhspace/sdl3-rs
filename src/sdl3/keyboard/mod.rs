@@ -221,6 +221,7 @@ impl KeyboardUtil {
 /// input method editor on platforms that support doing so.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[doc(alias = "SDL_TextInputType")]
+#[non_exhaustive]
 pub enum TextInputType {
     /// The input is text.
     Text,
@@ -262,6 +263,7 @@ impl TextInputType {
 /// How the platform should auto-capitalize entered text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[doc(alias = "SDL_Capitalization")]
+#[non_exhaustive]
 pub enum Capitalization {
     /// No auto-capitalization will be done.
     None,
