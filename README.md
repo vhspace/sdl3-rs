@@ -130,7 +130,10 @@ cargo run --example demo --features build-from-source
 cargo run --example ttf-demo --features build-from-source,ttf -- /path/to/font.ttf
 ```
 
-<img width="436" alt="The game-of-life example running in a window" src="https://github.com/user-attachments/assets/3f2b7399-b8fd-4dc7-9d09-7fa04eff0e8a">
+| | | |
+| :---: | :---: | :---: |
+| <img width="260" alt="gpu-texture example: a textured cube drawn with the GPU API" src="https://raw.githubusercontent.com/vhspace/sdl3-rs/master/assets/screenshots/gpu-texture.png"><br>`gpu-texture` | <img width="260" alt="gpu-triangle example: a shaded triangle drawn with the GPU API" src="https://raw.githubusercontent.com/vhspace/sdl3-rs/master/assets/screenshots/gpu-triangle.png"><br>`gpu-triangle` | <img width="260" alt="game-of-life example: a symmetric Game of Life pattern" src="https://raw.githubusercontent.com/vhspace/sdl3-rs/master/assets/screenshots/game-of-life.png"><br>`game-of-life` |
+| <img width="260" alt="animation example: three animated sprites" src="https://raw.githubusercontent.com/vhspace/sdl3-rs/master/assets/screenshots/animation.png"><br>`animation` | <img width="260" alt="ttf-demo example: the text Hello Rust!" src="https://raw.githubusercontent.com/vhspace/sdl3-rs/master/assets/screenshots/ttf-demo.png"><br>`ttf-demo` | <img width="260" alt="image-demo example: a photo loaded with SDL_image" src="https://raw.githubusercontent.com/vhspace/sdl3-rs/master/assets/screenshots/image-demo.jpg"><br>`image-demo` |
 
 ## What's wrapped
 
